@@ -104,6 +104,7 @@ Each Pilot app has its own **public** repository under `vijaysamved-svg` (`pilot
 | `rebrand.py` | Renames every brand name in all spellings, renames files, keeps borrowed library names (`filmcraft-color`, `craft_doc::Kind::VectorCraft` ...) and licence/credit lines, adds the "based on" note |
 | `make_icons.py` | Draws our own app icons, DeskPilot mark and wordmark in every file name the code embeds |
 | `repair_markers.py` | Repairs files where an early version of the rebrand removed special characters |
+| `make_readme.py` | Our own front page for each Pilot repository (our icon, our screenshot, credits); removes the upstream app's screenshots |
 | `fix_lock.py` | Repairs `Cargo.lock` so libraries downloaded from upstream keep their real names |
 | `publish.ps1` | Switches off upstream workflows, adds our Windows build + tests, creates the public repo and pushes |
 | `..\DeskPilot Studio\tests\pilot_shot.py` | Downloads a finished build, checks its CLI, opens it and screenshots only its window |
