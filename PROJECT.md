@@ -1,6 +1,6 @@
 # DeskPilot Studio: the whole project, explained
 
-Last updated: 2 December 2026. Owner: vijaysamved-svg (private).
+Last updated: 2 December 2026. Owner: vijaysamved-svg. This repository is private; the Pilot app repositories are public (their licence allows it, and public builds are free).
 
 ## 1. The goal, in one paragraph
 
@@ -73,18 +73,29 @@ We do not use them as they come. Each one goes through the same recipe:
 
 | Our app | Based on | Backs the editor | Status (2 Dec 2026) |
 |---|---|---|---|
-| PilotFX | EffectCraft | Motion | Rebranded, offline, building |
-| PilotPhoto | PhotoCraft | Photo | Rebranded, offline, building |
-| PilotVector | VectorCraft | Design | Rebranded, offline, building |
+| PilotFX | EffectCraft | Motion | Rebranded, offline, **built and running** (screenshot taken), tests running |
+| PilotPhoto | PhotoCraft | Photo | Rebranded, offline, building (after 2 fixes) |
+| PilotVector | VectorCraft | Design | Rebranded, offline, building (after 2 fixes) |
 | PilotFilm | FilmCraft | Video | Rebranded, offline, building |
-| PilotPDF | PdfCraft | PDF | Rebranded, offline, building |
-| PilotWord, PilotGrid, PilotDeck, PilotSound | WordCraft, GridCraft, DeckCraft, SoundCraft | Docs, Sheets, Design, Audio | Next |
-| PilotDesign, PilotFrame, PilotLight, PilotAnimate | DesignCraft, FigCraft, LightCraft, AniCraft | Design, Photo, Motion | Later |
-| PilotSolid, PilotCAD, PilotTexture, PilotMaterial | SolidCraft, CADCraft, TextureCraft, MaterialCraft | 3D | Later |
-| (none) | MailCraft | | Not needed, left out |
+| PilotPDF | PdfCraft | PDF | Rebranded, offline, building (after 1 fix) |
+| PilotWord | WordCraft | Docs | Rebranded, offline, building |
+| PilotGrid | GridCraft | Sheets | Rebranded, offline, building |
+| PilotDeck | DeckCraft | Design (slides) | Rebranded, offline, building |
+| PilotSound | SoundCraft | Audio | Rebranded, offline, building |
+| PilotDesign | DesignCraft | Design (page layout) | Rebranded, offline, building |
+| PilotFrame | FigCraft | Design (interfaces) | Rebranded, offline, building |
+| PilotLight | LightCraft | Photo (library, RAW) | Rebranded, offline, building |
+| PilotAnimate | AniCraft | Motion (2D animation) | Rebranded, offline, building |
+| PilotCAD | CADCraft | 3D (2D CAD) | Rebranded, offline, building |
+| PilotTexture | TextureCraft | 3D (texture painting) | Rebranded, offline, building |
+| PilotMaterial | MaterialCraft | 3D (materials) | Rebranded, offline; repository waits for GitHub's repo-creation limit |
+| PilotInspect | Craft Anything | Home (inspection) | Rebranded, offline; repository waits for GitHub's repo-creation limit |
+| (not possible) | SolidCraft | 3D CAD | Its source is not public: the installed SolidCraft stays as the backup |
+| (not needed) | MailCraft | | Left out |
 
-Each Pilot app has its own private repository: `vijaysamved-svg/pilotfx`, `pilotphoto`, `pilotvector`,
-`pilotfilm`, `pilotpdf`.
+Each Pilot app has its own **public** repository under `vijaysamved-svg` (`pilotfx`, `pilotphoto`, `pilotvector`,
+`pilotfilm`, `pilotpdf`, `pilotword`, `pilotgrid`, `pilotdeck`, `pilotsound`, `pilotdesign`, `pilotframe`, `pilotlight`,
+`pilotanimate`, `pilotcad`, `pilottexture`; `pilotmaterial` and `pilotinspect` follow).
 
 ### 3.1 The tools that do the work (folder `D:\DeskPilot\forks`, not in this repository)
 
@@ -92,8 +103,9 @@ Each Pilot app has its own private repository: `vijaysamved-svg/pilotfx`, `pilot
 |---|---|
 | `rebrand.py` | Renames every brand name in all spellings, renames files, keeps borrowed library names (`filmcraft-color`, `craft_doc::Kind::VectorCraft` ...) and licence/credit lines, adds the "based on" note |
 | `make_icons.py` | Draws our own app icons, DeskPilot mark and wordmark in every file name the code embeds |
+| `repair_markers.py` | Repairs files where an early version of the rebrand removed special characters |
 | `fix_lock.py` | Repairs `Cargo.lock` so libraries downloaded from upstream keep their real names |
-| `publish.ps1` | Switches off upstream workflows, adds our Windows build + tests, creates the private repo and pushes |
+| `publish.ps1` | Switches off upstream workflows, adds our Windows build + tests, creates the public repo and pushes |
 | `..\DeskPilot Studio\tests\pilot_shot.py` | Downloads a finished build, checks its CLI, opens it and screenshots only its window |
 
 ### 3.2 What "offline" means in each app
@@ -131,8 +143,8 @@ after checking licence, quality and maintenance.
 ## 7. Known limits
 
 - **Memory**: 4 GB RAM is the biggest risk; 8-16 GB would make the Studio and the Pilot apps stable.
-- **GitHub build minutes**: private repositories get 2,000 free minutes a month and Windows minutes
-  count double; each Pilot app build uses about 60-120 minutes.
+- **GitHub build minutes**: solved by making the Pilot app repositories public (unlimited free builds).
+- **GitHub repo-creation limit**: GitHub refuses many new repositories in a short time; the last two wait for it.
 - The upstream apps are alpha software; we fix what we find, and pull their fixes by re-running the recipe.
 
 ## 8. History (short)
@@ -142,7 +154,8 @@ after checking licence, quality and maintenance.
 3. Rounds of features: Photo tool column, Acrobat-style PDF tools, After Effects-style Motion,
    Nodes, RAW, captions, 3D with sculpting, textures and animation.
 4. Craft engine link: 18 engines (MailCraft excluded), about 9,800 commands, Ctrl+K palette, agent tools.
-5. Pilot apps: five engines rebranded, made offline and building on GitHub; the rest follow.
+5. Pilot apps: all 17 open-source engines rebranded and made offline; 15 building on public GitHub repositories,
+   2 waiting for GitHub's limit; PilotFX built, runs and is screenshotted.
 
 ## 9. Where things are on this PC
 
