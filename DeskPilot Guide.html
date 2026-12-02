@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.13" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>DeskPilot Guide</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      color: light-dark(#1a1a1a, #fdfdfd);
+      background-color: #fdfdfd;
+      background-color: light-dark(#fdfdfd, #1a1a1a);
+      color-scheme: light dark;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        color-scheme: light only;
+      }
+      html, body, pre, code {
+        background-color: transparent;
+      }
+      body, a, a:visited, blockquote {
+        color: black;
+      }
+      pre, code {
+        padding: 0;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a, a:visited {
+      color: inherit;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid;
+      border-color: #e6e6e6;
+      border-color: light-dark(#e6e6e6, #4c4c4c);
+      color: #606060;
+      color: light-dark(#606060, #b6b6b6);
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid currentColor;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+    }
+    th {
+      border-top: 1px solid currentColor;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <style>
+  :root { --bg:#ffffff; --text:#1d2129; --muted:#5b6474; --line:#e3e6ec; --head:#f5f6f8; --accent:#d9600a; --code:#f3f4f6; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#121419; --text:#e8ebf1; --muted:#a3abbb; --line:#2c3240; --head:#1b1f27; --accent:#ff8a3d; --code:#1d212a; } }
+  html { background: var(--bg); }
+  body { background: var(--bg); color: var(--text); font: 16px/1.6 "Segoe UI", system-ui, sans-serif; max-width: 980px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 34px; margin: 0 0 4px; } h1 + p { color: var(--muted); }
+  h2 { font-size: 24px; margin-top: 48px; padding-top: 12px; border-top: 2px solid var(--line); color: var(--accent); }
+  h3 { font-size: 19px; margin-top: 28px; }
+  a { color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0 20px; font-size: 15px; display: block; overflow-x: auto; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--head); }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 14px Consolas, monospace; }
+  pre { background: var(--code); padding: 14px; border-radius: 8px; overflow-x: auto; }
+  pre code { padding: 0; background: none; }
+  hr { border: 0; border-top: 1px solid var(--line); }
+  nav#TOC { background: var(--head); border: 1px solid var(--line); border-radius: 10px; padding: 12px 20px; margin: 20px 0; }
+  nav#TOC ul { margin: 4px 0; padding-left: 20px; } nav#TOC > ul > li > ul { display: none; }
+  </style>
+</head>
+<body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#deskpilot-the-complete-guide"
+id="toc-deskpilot-the-complete-guide">DeskPilot: the complete guide</a>
+<ul>
+<li><a href="#1-what-deskpilot-is-in-one-minute"
+id="toc-1-what-deskpilot-is-in-one-minute">1. What DeskPilot is, in one
+minute</a></li>
+<li><a href="#2-what-is-in-this-zip" id="toc-2-what-is-in-this-zip">2.
+What is in this zip</a></li>
+<li><a href="#3-install-and-connect" id="toc-3-install-and-connect">3.
+Install and connect</a></li>
+<li><a href="#4-how-it-works-the-big-picture"
+id="toc-4-how-it-works-the-big-picture">4. How it works (the big
+picture)</a></li>
+<li><a href="#5-all-57-tools-by-group"
+id="toc-5-all-57-tools-by-group">5. All 57 tools, by group</a></li>
+<li><a href="#6-agents-how-teams-work"
+id="toc-6-agents-how-teams-work">6. Agents: how teams work</a></li>
+<li><a href="#7-deskpilot-studio-dock-the-launcher"
+id="toc-7-deskpilot-studio-dock-the-launcher">7. DeskPilot Studio dock
+(the launcher)</a></li>
+<li><a href="#8-deskpilot-studio-editors-the-built-in-apps"
+id="toc-8-deskpilot-studio-editors-the-built-in-apps">8. DeskPilot
+Studio editors (the built-in apps)</a></li>
+<li><a href="#9-projects-the-asset-shelf-and-file-types"
+id="toc-9-projects-the-asset-shelf-and-file-types">9. Projects, the
+Asset Shelf and file types</a></li>
+<li><a href="#10-the-engines-what-does-the-heavy-lifting"
+id="toc-10-the-engines-what-does-the-heavy-lifting">10. The engines
+(what does the heavy lifting)</a></li>
+<li><a href="#11-safety-and-privacy" id="toc-11-safety-and-privacy">11.
+Safety and privacy</a></li>
+<li><a href="#12-where-things-are-on-this-pc"
+id="toc-12-where-things-are-on-this-pc">12. Where things are on this
+PC</a></li>
+<li><a href="#13-troubleshooting" id="toc-13-troubleshooting">13.
+Troubleshooting</a></li>
+<li><a href="#14-what-each-program-file-does-for-developers"
+id="toc-14-what-each-program-file-does-for-developers">14. What each
+program file does (for developers)</a></li>
+<li><a href="#15-what-it-cannot-do-yet"
+id="toc-15-what-it-cannot-do-yet">15. What it cannot do (yet)</a></li>
+<li><a href="#16-glossary-what-is-what"
+id="toc-16-glossary-what-is-what">16. Glossary: what is what</a></li>
+</ul></li>
+</ul>
+</nav>
+<h1 id="deskpilot-the-complete-guide">DeskPilot: the complete guide</h1>
+<p><em>Version 0.6 · updated 1 December 2026 · for Windows 10 and
+11</em></p>
+<hr />
+<h2 id="1-what-deskpilot-is-in-one-minute">1. What DeskPilot is, in one
+minute</h2>
+<p>DeskPilot is a toolkit that lets <strong>any AI assistant work on
+your Windows PC</strong>: see the screen, click and type, manage files,
+read photos, videos and documents, drive creative apps, and run
+<strong>teams of agents</strong> that do several jobs at the same time.
+It also includes <strong>DeskPilot Studio</strong>, a creative workspace
+with <strong>eight built-in editors</strong> (photo, design, video,
+motion graphics, audio, PDF, Word documents and spreadsheets), so
+editing work does not need Adobe, Affinity or DaVinci installed.</p>
+<p>It has three parts:</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it is</th>
+<th>How you start it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>DeskPilot</strong> (the AI connection)</td>
+<td>A background program that gives an AI app 57 tools to use your
+PC</td>
+<td>Your AI app starts it automatically once connected</td>
+</tr>
+<tr>
+<td><strong>DeskPilot Studio dock</strong></td>
+<td>A slim launcher on the left of the screen listing every editing app
+on your PC, with side-by-side layouts</td>
+<td><code>deskpilot-studio.exe</code></td>
+</tr>
+<tr>
+<td><strong>DeskPilot Studio editors</strong></td>
+<td>One full window with ten built-in editors that share one set of
+files</td>
+<td><code>deskpilot-editors.exe</code></td>
+</tr>
+</tbody>
+</table>
+<p>All three share the same <strong>projects folder</strong>, so a file
+made by you, by an agent or by any app is immediately available
+everywhere else.</p>
+<hr />
+<h2 id="2-what-is-in-this-zip">2. What is in this zip</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DeskPilot Guide.md</code> / <code>.html</code></td>
+<td>This guide (open the <code>.html</code> one in a browser for the
+nicest view)</td>
+</tr>
+<tr>
+<td><code>README.md</code></td>
+<td>Short technical overview for developers</td>
+</tr>
+<tr>
+<td><code>SKILL.md</code></td>
+<td>The playbook an AI reads to learn how to use DeskPilot well</td>
+</tr>
+<tr>
+<td><code>Setup DeskPilot.bat</code></td>
+<td><strong>Recommended installer:</strong> installs DeskPilot, its
+helper engines, connects it to your AI apps and installs the skill</td>
+</tr>
+<tr>
+<td><code>Install DeskPilot.bat</code></td>
+<td>Minimal installer (DeskPilot only)</td>
+</tr>
+<tr>
+<td><code>setup.ps1</code>, <code>install.ps1</code></td>
+<td>The scripts behind the two installers (<code>-DryRun</code> shows
+what would change, <code>-Uninstall</code> removes it)</td>
+</tr>
+<tr>
+<td><code>pyproject.toml</code></td>
+<td>The list of libraries DeskPilot needs (Python 3.12)</td>
+</tr>
+<tr>
+<td><code>deskpilot\</code></td>
+<td>The program itself (see section 14 for each file)</td>
+</tr>
+<tr>
+<td><code>deskpilot\studio\suite\</code></td>
+<td>The editors' screens (HTML, CSS, JavaScript)</td>
+</tr>
+<tr>
+<td><code>replica\</code></td>
+<td>The planning notes used to build Studio: feature map
+(<code>recon.md</code>, <code>features.csv</code>) and build log</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-install-and-connect">3. Install and connect</h2>
+<ol type="1">
+<li>Right-click the zip, choose <strong>Extract All</strong>.</li>
+<li>Double-click <strong>Setup DeskPilot.bat</strong>. It:
+<ul>
+<li>installs DeskPilot to <code>%LOCALAPPDATA%\Programs\DeskPilot</code>
+(no administrator rights needed);</li>
+<li>installs the helper engines (FFmpeg, Ghostscript, Pandoc, 7-Zip,
+ripgrep) through <code>winget</code>;</li>
+<li>connects DeskPilot to every AI app it finds (Claude Desktop, Claude
+Code, ChatGPT desktop, Cursor, VS Code Copilot, Windsurf, Gemini CLI, LM
+Studio...);</li>
+<li>adds Start menu items: <em>Pause DeskPilot</em>, <em>Resume
+DeskPilot</em> and <em>DeskPilot activity log</em>.</li>
+</ul></li>
+<li>Restart your AI app. Ask it: <em>"Run deskpilot_doctor"</em>. It
+reports what works and how to fix anything missing.</li>
+</ol>
+<p><strong>Needs:</strong> Windows 10/11, <code>uv</code>
+(<code>winget install astral-sh.uv</code>). Python and the libraries are
+fetched automatically.</p>
+<p><strong>Connecting an app by hand:</strong> the command is
+<code>%LOCALAPPDATA%\Programs\DeskPilot\.venv\Scripts\deskpilot.exe</code>.
+For apps that need a web address, run <code>deskpilot.exe --http</code>
+and use <code>http://127.0.0.1:8765/mcp</code>.</p>
+<hr />
+<h2 id="4-how-it-works-the-big-picture">4. How it works (the big
+picture)</h2>
+<pre><code> You ──ask──▶ AI app (Claude, ChatGPT, Cursor...)
+                  │  MCP (the open tool standard)
+                  ▼
+            DeskPilot  ── 57 tools ──┬── Windows: screen, mouse, keyboard, windows, files, commands
+                  │                  ├── Media engines: FFmpeg, Whisper, Ghostscript, Pandoc, Tesseract
+                  │                  ├── ArtCraft apps (through their own AI connections)
+                  │                  ├── Studio editors engine (video, motion, audio, photo, PDF, Word, Excel)
+                  │                  └── Agent teams (many workers at once)
+                  ▼
+     Projects folder  D:\DeskPilot Studio\Projects\&lt;project&gt;   ◀── shared &quot;Asset Shelf&quot;
+                  ▲
+   Studio dock + Studio editors (what you see and use yourself)</code></pre>
+<ul>
+<li><strong>MCP</strong> is the open standard that lets an AI app use
+outside tools. DeskPilot is an MCP server.</li>
+<li>The AI <strong>plans</strong>; DeskPilot <strong>acts</strong> and
+reports back in compact text (cheap on AI credits).</li>
+<li><strong>Agents</strong> are parallel workers. The AI gives DeskPilot
+a list of steps; DeskPilot splits it into agents that run at the same
+time, shows their progress live, and returns one report.</li>
+<li>The <strong>editors engine</strong> is shared: the same code renders
+a video whether you click <em>Export</em> in the editor or an agent
+calls <code>editors_make</code>. So what an agent makes, you can open
+and keep editing.</li>
+</ul>
+<hr />
+<h2 id="5-all-57-tools-by-group">5. All 57 tools, by group</h2>
+<h3 id="see-the-pc-cheapest-first">See the PC (cheapest first)</h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>describe_screen</code></td>
+<td>Text list of open windows and the buttons, fields and links of the
+active window, with positions. Much cheaper than a picture</td>
+</tr>
+<tr>
+<td><code>screenshot</code></td>
+<td>Small JPEG of the screen or one window, even when other windows
+cover it</td>
+</tr>
+<tr>
+<td><code>list_windows</code></td>
+<td>Every open window with its position and size</td>
+</tr>
+<tr>
+<td><code>pc_status</code></td>
+<td>CPU, memory, disk, battery and uptime</td>
+</tr>
+<tr>
+<td><code>list_processes</code></td>
+<td>The apps using the most memory</td>
+</tr>
+</tbody>
+</table>
+<h3 id="control-the-pc">Control the PC</h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>click_element</code></td>
+<td>Presses a button, link, menu or checkbox <strong>by its
+name</strong>, in the background, without moving your mouse</td>
+</tr>
+<tr>
+<td><code>set_text</code></td>
+<td>Fills a field or editor by name, in the background, any
+language</td>
+</tr>
+<tr>
+<td><code>click</code> / <code>drag</code> / <code>scroll</code></td>
+<td>Real mouse actions at a point</td>
+</tr>
+<tr>
+<td><code>type_text</code></td>
+<td>Types into the focused field (any language and emoji)</td>
+</tr>
+<tr>
+<td><code>press_keys</code></td>
+<td>Shortcuts such as <code>ctrl+s</code>, <code>alt+tab</code>,
+<code>win+e</code></td>
+</tr>
+<tr>
+<td><code>focus_window</code></td>
+<td>Brings a window to the front</td>
+</tr>
+<tr>
+<td><code>launch_app</code></td>
+<td>Opens an app by its Start menu name</td>
+</tr>
+<tr>
+<td><code>open_target</code></td>
+<td>Opens a file, folder or web address with its default app</td>
+</tr>
+<tr>
+<td><code>clipboard</code></td>
+<td>Reads or sets the clipboard text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="files-and-commands">Files and commands</h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>find_files</code></td>
+<td>Finds files by name (your user folder and D:/E: by default)</td>
+</tr>
+<tr>
+<td><code>search_in_files</code></td>
+<td>Finds text inside files (very fast, uses ripgrep)</td>
+</tr>
+<tr>
+<td><code>read_file</code> / <code>write_file</code></td>
+<td>Reads or creates text files (never overwrites unless asked; never
+writes in system folders)</td>
+</tr>
+<tr>
+<td><code>archive</code></td>
+<td>Zips or unzips (.zip, .7z, .rar...)</td>
+</tr>
+<tr>
+<td><code>convert_file</code></td>
+<td>Converts images and documents (md, docx, html, odt, rtf,
+epub...)</td>
+</tr>
+<tr>
+<td><code>run_command</code></td>
+<td>Runs a PowerShell command; dangerous commands are blocked</td>
+</tr>
+</tbody>
+</table>
+<h3
+id="understand-media-works-even-for-ais-that-cannot-see-pictures">Understand
+media (works even for AIs that cannot see pictures)</h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>view_image</code></td>
+<td>The picture plus size and camera details; <code>ocr=True</code> also
+reads text in it</td>
+</tr>
+<tr>
+<td><code>view_video</code></td>
+<td>One contact-sheet image of key frames with timestamps, plus length,
+resolution and subtitles; can add a transcript</td>
+</tr>
+<tr>
+<td><code>transcribe</code></td>
+<td>Speech to text from audio or video, offline, with timestamps, many
+languages</td>
+</tr>
+<tr>
+<td><code>read_document</code></td>
+<td>Text of PDF, Word, PowerPoint, Excel (cell by cell), txt, csv, json,
+odt, rtf, html, epub</td>
+</tr>
+<tr>
+<td><code>watch_screen</code></td>
+<td>Watches the screen or a window for a few seconds and returns one
+contact sheet of what happened</td>
+</tr>
+</tbody>
+</table>
+<h3 id="guide-you-when-you-want-to-learn-or-click-yourself">Guide you
+(when you want to learn or click yourself)</h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>show_highlight</code> / <code>highlight_element</code></td>
+<td>Red box and note on your screen pointing at something; clicks pass
+through</td>
+</tr>
+<tr>
+<td><code>show_steps</code></td>
+<td>Small always-on-top checklist that ticks off as you go</td>
+</tr>
+<tr>
+<td><code>show_message</code></td>
+<td>Short note in the bottom-right corner</td>
+</tr>
+<tr>
+<td><code>clear_guides</code></td>
+<td>Removes all highlights, checklists and notes</td>
+</tr>
+<tr>
+<td><code>get_shortcuts</code></td>
+<td>Keyboard shortcuts for Windows and common apps</td>
+</tr>
+</tbody>
+</table>
+<h3
+id="artcraft-apps-photocraft-vectorcraft-filmcraft-wordcraft-gridcraft-deckcraft-pdfcraft-soundcraft-solidcraft-cadcraft-mailcraft">ArtCraft
+apps (PhotoCraft, VectorCraft, FilmCraft, WordCraft, GridCraft,
+DeckCraft, PdfCraft, SoundCraft, SolidCraft, CADCraft,
+MailCraft...)</h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>craft_apps</code></td>
+<td>Lists the ArtCraft apps installed</td>
+</tr>
+<tr>
+<td><code>craft_tools</code></td>
+<td>Lists one app's own AI tools (about 1,000 in total), or details of
+one</td>
+</tr>
+<tr>
+<td><code>craft_call</code></td>
+<td>Runs one of those tools; the app stays open so projects stay
+loaded</td>
+</tr>
+<tr>
+<td><code>craft_open</code></td>
+<td>Opens the app <strong>on your screen</strong> so you watch the AI
+work live</td>
+</tr>
+<tr>
+<td><code>craft_close</code></td>
+<td>Closes an app's AI connection to free memory</td>
+</tr>
+</tbody>
+</table>
+<h3 id="agents">Agents</h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>run_auto</code></td>
+<td><strong>Fastest:</strong> give one flat to-do list; DeskPilot splits
+it into parallel agents itself</td>
+</tr>
+<tr>
+<td><code>run_agents</code></td>
+<td>Give named agents their own step lists; they run at the same
+time</td>
+</tr>
+<tr>
+<td><code>task_wait</code></td>
+<td>Waits for a task and returns its report</td>
+</tr>
+<tr>
+<td><code>task_status</code> / <code>task_results</code></td>
+<td>Live progress / the full report with every result and file</td>
+</tr>
+<tr>
+<td><code>cancel_task</code></td>
+<td>Stops a task</td>
+</tr>
+</tbody>
+</table>
+<h3 id="studio-dock">Studio (dock)</h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>studio_tools</code></td>
+<td>Every editing app the Studio knows, by job, installed or not</td>
+</tr>
+<tr>
+<td><code>studio_project</code></td>
+<td>Creates or selects a project; returns its folder (the Asset
+Shelf)</td>
+</tr>
+<tr>
+<td><code>studio_shelf</code></td>
+<td>Lists the files in a project</td>
+</tr>
+<tr>
+<td><code>studio_open</code></td>
+<td>Opens an editing app (optionally with a file) and can lay apps out
+side by side</td>
+</tr>
+<tr>
+<td><code>studio_layout</code></td>
+<td>Arranges open editing apps side by side (1, 2, 3, 4 or auto)</td>
+</tr>
+<tr>
+<td><code>studio_launch</code></td>
+<td>Opens the Studio dock</td>
+</tr>
+</tbody>
+</table>
+<h3 id="built-in-editors-no-other-app-needed">Built-in editors (no other
+app needed)</h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>editors_make</code></td>
+<td>Makes a finished file: <code>scene3d</code>, <code>raw</code>,
+<code>nodes</code>, <code>video</code>, <code>captions</code>,
+<code>motion</code>, <code>audio</code>, <code>photo</code>,
+<code>pdf</code> (with form <code>fields</code> and signature
+<code>ink</code>), <code>pdf_fields</code>, <code>doc</code>,
+<code>sheet</code>, <code>svg</code>, <code>sound</code>,
+<code>pdf_images</code>, <code>pdf_compress</code>. Saving to
+<code>.dpvideo</code>, <code>.dpmotion</code>, <code>.dpaudio</code> or
+<code>.dpvector</code> keeps it editable</td>
+</tr>
+<tr>
+<td><code>editors_formats</code></td>
+<td>The exact recipe (JSON spec) for each kind, with a working
+example</td>
+</tr>
+<tr>
+<td><code>editors_open</code></td>
+<td>Shows a file to you in the editors window, starting it if
+needed</td>
+</tr>
+</tbody>
+</table>
+<h3 id="self-help-and-safety">Self-help and safety</h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>deskpilot_doctor</code></td>
+<td>Self-check: paused or not, memory, disk, engines, ArtCraft apps,
+connected AI apps, with fixes</td>
+</tr>
+<tr>
+<td><code>deskpilot_guide</code></td>
+<td>The playbook: workflow, which tool when, examples, rules</td>
+</tr>
+<tr>
+<td><code>control_status</code></td>
+<td>Whether DeskPilot is paused and where the activity log is</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="6-agents-how-teams-work">6. Agents: how teams work</h2>
+<ul>
+<li><strong>Plan, then hand out.</strong> The AI writes the steps. Each
+step is a DeskPilot tool (or an ArtCraft tool with <code>"app"</code>)
+and its arguments.</li>
+<li><strong>Automatic splitting (<code>run_auto</code>).</strong> Steps
+in the same app or window stay together in order. Steps that need the
+real keyboard share one "screen" agent. Everything else runs at once.
+<code>"after": &lt;step&gt;</code> makes a step wait for another.</li>
+<li><strong>Stages (teams).</strong> Give steps <code>"stage": 1</code>
+for <strong>makers</strong>, <code>"stage": 2</code> for
+<strong>editors</strong>, <code>"stage": 3</code> for
+<strong>checkers</strong>, and an optional <code>"role"</code>. A stage
+starts only when every earlier stage has finished. Example measured on
+this PC: 4 makers (poster, motion intro, music, script) → 1 editor
+(video) → 1 checker (reviews the video), all done in about <strong>4
+seconds</strong>.</li>
+<li><strong>Limits.</strong> Up to 64 agents per task (500 steps); up to
+16 at the same moment (default 6). Heavy jobs (speech-to-text, video
+renders, PDF renders) are limited by free memory, because running too
+many at once is slower, not faster.</li>
+<li><strong>One real mouse.</strong> Agents that need the real mouse or
+keyboard take turns. Background clicks (<code>click_element</code>,
+<code>set_text</code>), files, commands and app tools run fully in
+parallel.</li>
+<li><strong>Live cursors.</strong> Each agent has its own coloured
+cursor labelled with its name and current action. Your own mouse stays
+yours.</li>
+<li><strong>Seeing their apps.</strong> <code>show_windows</code>:
+<code>auto</code> (bring forward / arrange), <code>front</code>,
+<code>tile</code> or <code>off</code>. It never steals your keyboard
+focus.</li>
+<li><strong>Reports.</strong> Every task's results go to
+<code>D:\DeskPilot Studio\tasks\&lt;task&gt;\</code> with a
+<code>REPORT.md</code>. A live panel on screen shows progress and has an
+<em>Open results</em> button.</li>
+</ul>
+<hr />
+<h2 id="7-deskpilot-studio-dock-the-launcher">7. DeskPilot Studio dock
+(the launcher)</h2>
+<p>A slim window docked on the left of the screen.</p>
+<ul>
+<li><strong>Tool dock by job:</strong> photo, photo develop,
+illustration, poster and layout, UI, video, motion, animation, audio,
+PDF, Word, Excel, slides, CAD. Covers ArtCraft, Adobe, Affinity, DaVinci
+Resolve and Fusion, and Microsoft apps.
+<ul>
+<li>Green dot = installed · blue dot = running · <strong>AI</strong> =
+agents can control it fully.</li>
+<li>Apps you do not have open their <strong>official</strong> website
+(never third-party downloads).</li>
+</ul></li>
+<li><strong>Search</strong> box to find a tool fast.</li>
+<li><strong>Side by side (1 / 2 / 3 / 4 / Auto):</strong> tiles the open
+editing apps next to the dock without stealing focus.</li>
+<li><strong>Asset shelf:</strong> every file of the current project as a
+thumbnail. <strong>Open in…</strong> lists every app that can open that
+file type, best first, so a photo you just edited goes straight into the
+video editor.</li>
+<li><strong>Agents tab:</strong> each agent job by stage (makers →
+editors → checkers), updated live.</li>
+<li><strong>Projects:</strong> pick or create a project with the menu
+and <strong>+</strong> at the top.</li>
+</ul>
+<hr />
+<h2 id="8-deskpilot-studio-editors-the-built-in-apps">8. DeskPilot
+Studio editors (the built-in apps)</h2>
+<p>One window (<code>deskpilot-editors.exe</code>) with a rail of eight
+editors on the left, the <strong>Asset shelf</strong> on the right, and
+<strong>Side by side</strong> at the top to show two editors at once (or
+Shift-click an editor in the rail).</p>
+<p><strong>Everywhere:</strong></p>
+<ul>
+<li>Click a shelf file to open it in the right editor; right-click for
+<em>Open in…</em>, <em>Add to…</em>, <em>Show in folder</em>.</li>
+<li><strong>Drag</strong> a file from the shelf into any editor to add
+it there.</li>
+<li>Each editor has <strong>Send to…</strong> to pass its result to
+another editor in one click.</li>
+<li><code>Ctrl+S</code> saves, <code>Ctrl+E</code> exports,
+<code>Ctrl+Z</code> / <code>Ctrl+Y</code> undo and redo.</li>
+<li>Files you or agents add to the project folder appear on the shelf by
+themselves within seconds.</li>
+<li>When an agent calls <code>editors_open</code>, the file opens in
+front of you.</li>
+</ul>
+<h3 id="81-photo">8.1 Photo</h3>
+<p>Layered picture editing.</p>
+<ul>
+<li><strong>Layers:</strong> picture, text and shape layers; show/hide,
+rename, opacity, 16 blend modes, move up/down, duplicate
+(<code>Ctrl+J</code>), merge down, flatten.</li>
+<li><strong>Tools:</strong> Move <code>V</code>, Select <code>M</code>,
+Crop <code>C</code>, Brush <code>B</code>, Eraser <code>E</code>, Fill
+<code>G</code>, Text <code>T</code>, Rectangle <code>U</code>, Ellipse
+<code>O</code>, Colour picker <code>I</code>, Erase similar colour
+<code>W</code>. <code>[</code> and <code>]</code> change brush size,
+<code>X</code> swaps colours.</li>
+<li><strong>Adjust (non-destructive, per layer):</strong> brightness,
+contrast, saturation, hue, blur, black &amp; white, sepia, invert, plus
+looks (Auto, Vivid, Mono, Warm, Cool, Vintage, Fade, Drama). <em>Apply
+to pixels</em> makes it permanent.</li>
+<li><strong>Masks:</strong> <em>Add mask</em> (limited to the selection
+if there is one) or a gradient mask (fade down/up/left/right, soft
+oval). <em>Paint the mask</em>: the Brush hides, the Eraser brings it
+back. Turn the mask off to compare, <em>Apply mask</em> to make it
+permanent.</li>
+<li><strong>Curves &amp; levels:</strong> black point, white point,
+midtones (gamma), and Shadows/Midtones/Highlights curves for all
+channels or red, green and blue separately, shown live. <strong>Auto
+levels</strong> fixes dull or dark photos in one click.</li>
+<li><strong>Colour grade…:</strong> the same grading as the video editor
+(looks, exposure, contrast, saturation, temperature, tint, three colour
+wheels).</li>
+<li><strong>Camera RAW</strong> (DNG, CR2, CR3, NEF, ARW, ORF, RW2, RAF,
+PEF and more): opening one shows <strong>Develop RAW</strong> with a
+live preview: white balance (as shot or auto), temperature, tint,
+exposure, highlights, shadows, contrast, saturation, sharpening.
+<em>Open in Photo</em> develops at full quality for editing; <em>Save
+16-bit TIFF</em> keeps every bit of detail for print or archive.</li>
+<li><strong>Image:</strong> rotate, flip, resize, canvas size, crop to
+selection; <strong>Remove background</strong> for flat backgrounds.</li>
+<li><strong>Text:</strong> font, size, bold, italic, colour, alignment,
+outline, shadow, label box.</li>
+<li><strong>Save:</strong> <code>.dpphoto</code> keeps layers;
+<strong>Export</strong> to PNG, JPG, WebP or PDF.</li>
+</ul>
+<h3 id="82-design-illustration-posters-flyers-social-posts-slides">8.2
+Design (illustration, posters, flyers, social posts, slides)</h3>
+<p>Vector design on pages.</p>
+<ul>
+<li><strong>Tools:</strong> Select <code>V</code>, Rectangle
+<code>R</code>, Ellipse <code>E</code>, Triangle, Star <code>S</code>,
+Line <code>L</code>, Pen <code>P</code> (click points, double-click or
+Enter to finish, smooth curves), Text <code>T</code>, Image
+<code>I</code>.</li>
+<li><strong>Style:</strong> fill, two-colour gradient (vertical or
+horizontal), outline, dashed outline, corner radius, opacity, drop
+shadow, star points; text font, size, bold, italic, alignment, letter
+spacing, line height, label box.</li>
+<li><strong>Arrange:</strong> align to page, bring to front, send to
+back, duplicate (<code>Ctrl+D</code>), copy/paste, arrow keys to nudge,
+layer list with hide/show, <strong>groups</strong> (<code>Ctrl+G</code>
+group, <code>Ctrl+Shift+G</code> ungroup: click one member to pick the
+whole group).</li>
+<li><strong>Combine shapes:</strong> select two or more shapes, then
+<strong>Unite</strong>, <strong>Subtract</strong> (cut the shapes on top
+out of the bottom one), <strong>Intersect</strong> (keep the overlap) or
+<strong>Exclude</strong> (keep everything except the overlap). Works on
+rectangles (also rounded), ellipses, stars, triangles and closed paths;
+the result is one shape with real holes that you can move, resize and
+style.</li>
+<li><strong>Pages:</strong> add, duplicate, reorder, delete; sizes for
+A4 posters, social posts, stories, 16:9 slides, banners, US Letter,
+square art.</li>
+<li><strong>Templates:</strong> Event poster, Social post, Slide deck,
+Business card.</li>
+<li><strong>Present:</strong> full-screen slideshow (arrow keys,
+Esc).</li>
+<li><strong>Export:</strong> PNG (one or all pages, 0.5×–2×), JPG, PDF
+(all pages), SVG (re-opens editable). <code>.dpvector</code> saves the
+project.</li>
+</ul>
+<h3 id="83-video">8.3 Video</h3>
+<p>Timeline video editing.</p>
+<ul>
+<li><strong>Tracks:</strong> <em>Titles</em> (text and picture
+overlays), <em>Video</em> (photos, clips, colour slates in order),
+<em>Music</em>.</li>
+<li><strong>Edit:</strong> drag to reorder, drag edges to trim,
+<strong>Split</strong> at the playhead (<code>S</code>), duplicate,
+delete, undo.</li>
+<li><strong>Per clip:</strong> in/out, duration, speed (0.25×–4×),
+volume, mute, fill frame, slow zoom, brightness, contrast, saturation,
+fade in/out.</li>
+<li><strong>Transitions between clips:</strong> fade, dissolve, fade
+through black or white, wipes, slides, smooth wipes, circle open/close,
+radial, zoom in, pixelize, diagonal; 0.2–3 seconds. Shown as an orange
+ramp on the timeline.</li>
+<li><strong>Titles:</strong> text, font, size, colour, bold, shadow,
+box, position (left/centre/right, top/centre/lower third/bottom or exact
+pixels), start/end, opacity, fade.</li>
+<li><strong>Colour grade (per clip):</strong> looks (Teal &amp; orange,
+Warm film, Cool night, Bleach bypass, Vintage, Noir, Vivid), exposure,
+contrast, saturation, temperature, tint, and three <strong>colour
+wheels</strong> for shadows, midtones and highlights. The preview uses
+the exact same colour tables as the export. <em>Copy grade to all
+clips</em> matches a whole edit.</li>
+<li><strong>Auto captions (CC):</strong> listens to the speech in your
+clips (offline, 11 languages or automatic) and writes timed captions on
+the Titles track, shown as <code>CC</code> blocks you can edit;
+optionally also saves an <code>.srt</code> subtitle file.</li>
+<li><strong>Music:</strong> start, from/to, volume, fades, <em>Fit to
+video length</em>; or <strong>generate</strong> a music bed, pulse or
+whoosh.</li>
+<li><strong>Preview:</strong> live playback (Space); <strong>Quick
+preview</strong> renders a small draft of the real result.</li>
+<li><strong>Sizes:</strong> 1080p, 720p, vertical 9:16, square, 4:5, 4K;
+24–60 fps.</li>
+<li><strong>Export MP4</strong> (high, standard or small file).
+<code>.dpvideo</code> saves the timeline.</li>
+</ul>
+<h3 id="84-motion-motion-graphics">8.4 Motion (motion graphics)</h3>
+<p>Keyframe animation; the preview comes from the same engine that
+renders, so what you see is what you get.</p>
+<ul>
+<li><strong>Layers:</strong> text, rectangle, ellipse, star, triangle,
+line, image; start/end time; hide; reorder.</li>
+<li><strong>Animate:</strong> X, Y, scale, rotation, opacity,
+<em>reveal</em> (wipe-on), and <strong>3D turn / 3D tilt</strong> (the
+layer turns in depth and shows its mirrored back side). ◆ sets a
+keyframe at the playhead; dragging an animated layer adds a keyframe; −
+removes one; ✕ stops animating.</li>
+<li><strong>Easing:</strong> ease, linear, in, out, back, bounce,
+elastic.</li>
+<li><strong>Motion paths:</strong> <em>Draw path</em>, click points on
+the picture and press Enter; the layer glides along a smooth curve
+through them between its start and end times, optionally <em>turning
+along the path</em>.</li>
+<li><strong>Presets:</strong> fly in (left/right/top), rise up, pop in,
+bounce in, fade in/out, spin in, wipe on, pulse, zoom out away, 3D flip,
+card turn in, arc across.</li>
+<li><strong>Templates:</strong> Title reveal, Lower third, Logo sting,
+Social countdown.</li>
+<li><strong>Scene:</strong> colour, gradient or picture background;
+soundtrack.</li>
+<li><strong>Export:</strong> MP4, animated GIF, or PNG still.
+<strong>Send to Video</strong> renders it and adds it to the timeline.
+<code>.dpmotion</code> saves it.</li>
+</ul>
+<h3 id="84b-nodes-compositing">8.4b Nodes (compositing)</h3>
+<p>A node graph like Fusion: pictures flow through wires from left to
+right.</p>
+<ul>
+<li><strong>Sources:</strong> Media (photo or video), Colour, Gradient,
+Text.</li>
+<li><strong>Operations:</strong> Blur, Grade (the full colour grading),
+Transform (scale, position, rotate, opacity), <strong>Chroma
+key</strong> (removes a green or blue screen), Mask (soft oval or
+rectangle, inverted if you like).</li>
+<li><strong>Merge:</strong> puts a foreground (fg) on a background (bg):
+over, add, multiply, screen, overlay, difference, lighten, darken.</li>
+<li><strong>Output:</strong> the result. Drag from a node's right dot to
+another node's left dot to connect; click a wire to remove it. A
+connection that would make a loop is refused.</li>
+<li><strong>Preview</strong> any node at any moment: select a node to
+see what it produces, or <em>Preview Output</em>.</li>
+<li><strong>Templates:</strong> Green screen, Picture in picture, Title
+over blurred video, Spotlight (mask).</li>
+<li><strong>Export</strong> MP4, GIF or a PNG still; <strong>Send to
+Video</strong> puts the result on the timeline. <code>.dpnodes</code>
+saves the graph.</li>
+</ul>
+<h3 id="84c-3d-modelling">8.4c 3D (modelling)</h3>
+<p>A built-in 3D workshop (its own WebGL engine, nothing to
+install).</p>
+<ul>
+<li><strong>Shapes:</strong> box, sphere, cylinder, cone, torus, floor
+plane, and <strong>lathe</strong> (spin a profile: vases, glasses,
+bottles, chess pieces; edit the profile as "radius, height" lines).
+<strong>Extrude a Design shape:</strong> select a rectangle, ellipse or
+closed path (also the result of Unite / Subtract) in the Design editor
+and turn it into a solid with depth.</li>
+<li><strong>Move things:</strong> drag an object to slide it on the
+floor, Alt-drag to lift it; arrow keys nudge. Exact position, rotation
+and scale in the panel; <em>Drop to floor</em>; duplicate
+(<code>Ctrl+D</code>), delete, undo.</li>
+<li><strong>Camera:</strong> drag to orbit, right-drag (or Shift-drag)
+to pan, wheel to zoom; Perspective, Front, Side and Top views;
+<em>Frame</em> (<code>F</code>).</li>
+<li><strong>Materials:</strong> colour, roughness, metal, opacity
+(glass) and glow, with presets (Plastic, Matte clay, Gold, Chrome,
+Copper, Glass, Rubber, Neon glow, Wood). <strong>Lighting:</strong> sun
+height, direction, colour and brightness, sky and ground light,
+background.</li>
+<li><strong>Sculpting:</strong> select an object and press <em>Sculpt
+this object</em>: it becomes soft clay (6,000+ points). Brushes:
+<strong>Draw</strong> (build up), <strong>Inflate</strong>,
+<strong>Smooth</strong>, <strong>Flatten</strong>,
+<strong>Pinch</strong> (sharp creases) and <strong>Grab</strong> (pull a
+whole region). Hold <strong>Ctrl</strong> for the opposite (carve in /
+deflate); <strong>Mirror X</strong> sculpts both sides at once;
+<code>[</code> and <code>]</code> change the brush size, shown as an
+orange ring on the surface. <em>Add detail</em> splits every triangle in
+four for finer work; <em>Smooth all</em> evens the whole surface.
+Sculptures export to STL.</li>
+<li><strong>Textures:</strong> each material can wrap a texture around
+the shape from all sides (works on every shape, sculptures and imported
+models): built-in Checker, Grid, Noise, Marble, Wood, Bricks, Stripes,
+or <strong>any picture from the shelf</strong>; <em>Texture scale</em>
+sets the tiling and the colour tints it.</li>
+<li><strong>Animation:</strong> a timeline under the view. Pick a time,
+place the object, press <strong>◆ Key object</strong> (<code>K</code>);
+move to another time and move the object (it records a keyframe there by
+itself). Objects glide smoothly between keyframes (position, rotation,
+scale). <strong>◆ Key camera</strong> records camera moves; <em>Animated
+camera</em> looks through them while you scrub. Play with Space;
+<strong>Export → Animation (MP4)</strong> renders it. Keyframes are
+saved in the <code>.dp3d</code> scene.</li>
+<li><strong>Import</strong> OBJ and STL models. <strong>Export:</strong>
+PNG render (any size), <strong>turntable video</strong> (a 360° spin as
+MP4), <strong>STL</strong> for 3D printing (1 unit = 10 cm) and
+<strong>OBJ</strong> for other 3D apps. <code>.dp3d</code> saves the
+scene. Agents can write scenes with <code>editors_make</code> kind
+<code>scene3d</code>.</li>
+<li>All shapes are closed, correctly-facing solids (checked by volume),
+so STL files print.</li>
+</ul>
+<h3 id="85-audio">8.5 Audio</h3>
+<p>Multitrack sound editing.</p>
+<ul>
+<li><strong>Tracks:</strong> add, rename, mute (M), solo (S), track
+volume, delete.</li>
+<li><strong>Clips:</strong> waveforms, drag to move (up/down changes
+track), drag edges to trim, split (<code>S</code>), duplicate, volume,
+fades, speed, reverse.</li>
+<li><strong>Effects rack (per clip):</strong> bass, mids and treble EQ,
+compressor, reverb, low cut, pitch (±12 semitones), gain and noise
+reduction, with presets (Voice clean-up, Podcast, Warm music, Big room,
+Phone call, Chipmunk, Deep voice). You hear EQ, compressor, reverb and
+pitch while playing; noise reduction is applied on export.</li>
+<li><strong>Record</strong> from the microphone;
+<strong>Generate</strong> a music bed, low pulse, whoosh, beep or room
+tone.</li>
+<li><strong>Playback</strong> with a level meter (Space).</li>
+<li><strong>Export mix:</strong> MP3, WAV or M4A, optionally
+loudness-matched for streaming. <code>.dpaudio</code> saves the
+session.</li>
+</ul>
+<h3 id="86-pdf">8.6 PDF</h3>
+<ul>
+<li><strong>Page grid:</strong> click, Ctrl-click and Shift-click to
+select; drag to reorder; rotate left/right; duplicate; delete.</li>
+<li><strong>Combine:</strong> insert pages from other PDFs or pictures
+(or drag them from the shelf).</li>
+<li><strong>Edit text on the page:</strong> <em>Replace text</em> (drag
+a box over old text and type the new text: it is covered in white and
+rewritten), <em>Add text</em> and <em>White-out</em>. These are written
+<strong>into the page itself</strong> (real, searchable text), with
+size, bold, colour and cover colour.</li>
+<li><strong>Forms:</strong> a PDF's own fields (text boxes, checkboxes)
+are listed in the panel and outlined on the page; fill them and <em>Save
+PDF</em> writes the values into the form.</li>
+<li><strong>✍ Sign:</strong> draw your signature once (mouse, pen or
+finger), then click on the page to place it. It is drawn into the page
+as crisp vector ink with no box behind it. The signature stays only in
+the open window.</li>
+<li><strong>Comments:</strong> text notes, highlights and boxes on top
+of the page; change text, size and colour; move by dragging.</li>
+<li><strong>Save PDF</strong>, <strong>Extract</strong> selected pages,
+<strong>Split</strong> into one PDF per page, <strong>Compress</strong>,
+<strong>To images</strong> (PNG per page), <strong>Text</strong> (shows
+all text; can send it to Docs).</li>
+</ul>
+<h3 id="87-docs-word">8.7 Docs (Word)</h3>
+<ul>
+<li>Styles (normal, headings, quote, code), fonts, sizes, bold, italic,
+underline, strikethrough, text colour, highlight, alignment, bullet and
+numbered lists, indent, tables, images (also pasted), links, lines,
+clear formatting.</li>
+<li><strong>Find &amp; replace</strong> (<code>Ctrl+H</code>), with or
+without matching case.</li>
+<li><strong>✎ Suggesting (tracked changes):</strong> turn it on and
+everything you type is marked green, everything you delete is crossed
+out in red instead of disappearing (deleting your own suggestion removes
+it). Each change is listed beside the page with <em>Accept</em> /
+<em>Reject</em>, plus <em>Accept all</em> / <em>Reject all</em>. Saved
+as real Word tracked changes, with author and time.</li>
+<li><strong>💬 Comments</strong> (<code>Ctrl+Alt+M</code>) on selected
+text, shown in a column beside the page with <em>Edit</em> and
+<em>Resolve</em>. They are saved as real Word comments (author,
+initials, text) and come back when the file is opened again.</li>
+<li>Word and character count.</li>
+<li>Opens <code>.docx</code>, <code>.txt</code>, <code>.md</code>; saves
+<code>.docx</code>, <code>.html</code>, <code>.txt</code>,
+<code>.md</code>; <strong>Print / PDF</strong>.</li>
+</ul>
+<h3 id="88-sheets-excel">8.8 Sheets (Excel)</h3>
+<ul>
+<li>Grid with formula bar; type to edit, <code>F2</code> to edit in
+place, Enter/Tab/arrows to move, Shift+arrows to select, Delete clears,
+copy and paste (also to and from Excel).</li>
+<li><strong>Formulas:</strong> <code>+ - * / ^ &amp; %</code>,
+comparisons, ranges like <code>A1:B5</code>, <strong>other
+sheets</strong> like <code>Rates!A1</code> or
+<code>'Q1 sales'!A1:A5</code>, and SUM, AVERAGE, MIN, MAX, COUNT,
+COUNTA, MEDIAN, IF, AND, OR, NOT, ROUND, ABS, SQRT, POWER, INT, CONCAT,
+UPPER, LOWER, LEN, TODAY, SUMIF, COUNTIF. Errors show as
+<code>#DIV/0</code>, <code>#NAME?</code>, <code>#VALUE!</code>.</li>
+<li><strong>Format:</strong> bold, fill colour, number, 2 decimals,
+currency, percent. <strong>Σ Sum</strong> below a column, sort A→Z /
+Z→A, insert/delete rows, several sheets (double-click a tab to
+rename).</li>
+<li><strong>Pivot table:</strong> select your table (with its heading
+row) and choose what to group by, an optional second grouping for
+columns, the values and Sum / Count / Average / Largest / Smallest. It
+goes on a new sheet and, for Sum, Count and Average, is made of live
+formulas, so it updates when the data changes. Extra functions for this:
+SUMIFS, COUNTIFS, AVERAGEIF.</li>
+<li><strong>Chart:</strong> bar, line or pie from the selection; save as
+PNG.</li>
+<li>The status bar shows sum, average and count of the selection.</li>
+<li>Opens and saves <code>.xlsx</code> and <code>.csv</code>.</li>
+</ul>
+<hr />
+<h2 id="9-projects-the-asset-shelf-and-file-types">9. Projects, the
+Asset Shelf and file types</h2>
+<ul>
+<li>Every project is a folder:
+<code>D:\DeskPilot Studio\Projects\&lt;project name&gt;</code>. That
+folder <strong>is</strong> the Asset Shelf.</li>
+<li>Save every element there and every tool, every agent and both Studio
+windows can use it.</li>
+<li>Opening a file from another project switches the shelf to that
+project.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>File type</th>
+<th>What it is</th>
+<th>Opens in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.png .jpg .webp .gif .bmp</code></td>
+<td>Pictures</td>
+<td>Photo (or place in Design, Video, Motion, PDF, Docs)</td>
+</tr>
+<tr>
+<td><code>.svg</code></td>
+<td>Vector picture</td>
+<td>Design</td>
+</tr>
+<tr>
+<td><code>.mp4 .mov .mkv .webm</code></td>
+<td>Video</td>
+<td>Video</td>
+</tr>
+<tr>
+<td><code>.wav .mp3 .m4a .flac .ogg</code></td>
+<td>Sound</td>
+<td>Audio (or Music track in Video)</td>
+</tr>
+<tr>
+<td><code>.pdf</code></td>
+<td>PDF document</td>
+<td>PDF</td>
+</tr>
+<tr>
+<td><code>.docx .txt .md</code></td>
+<td>Documents</td>
+<td>Docs</td>
+</tr>
+<tr>
+<td><code>.xlsx .csv</code></td>
+<td>Spreadsheets</td>
+<td>Sheets</td>
+</tr>
+<tr>
+<td><code>.dpphoto</code></td>
+<td>Editable photo with layers</td>
+<td>Photo</td>
+</tr>
+<tr>
+<td><code>.dpvector</code></td>
+<td>Editable design with pages</td>
+<td>Design</td>
+</tr>
+<tr>
+<td><code>.dpvideo</code></td>
+<td>Editable video timeline</td>
+<td>Video</td>
+</tr>
+<tr>
+<td><code>.dpmotion</code></td>
+<td>Editable motion graphics</td>
+<td>Motion</td>
+</tr>
+<tr>
+<td><code>.dpaudio</code></td>
+<td>Editable audio session</td>
+<td>Audio</td>
+</tr>
+<tr>
+<td><code>.dpnodes</code></td>
+<td>Editable node graph</td>
+<td>Nodes</td>
+</tr>
+<tr>
+<td><code>.dp3d</code></td>
+<td>Editable 3D scene</td>
+<td>3D</td>
+</tr>
+<tr>
+<td><code>.obj .stl</code></td>
+<td>3D models</td>
+<td>3D</td>
+</tr>
+<tr>
+<td><code>.dng .cr2 .cr3 .nef .arw .orf .rw2 .raf ...</code></td>
+<td>Camera RAW photos</td>
+<td>Photo (Develop RAW)</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>.dp…</code> files are plain JSON, so agents can write them
+and you can keep editing what an agent made.</p>
+<hr />
+<h2 id="10-the-engines-what-does-the-heavy-lifting">10. The engines
+(what does the heavy lifting)</h2>
+<p>Stored in <code>D:\Tools\engines</code> (moved off C: on 28 November
+2026; a link at <code>%LOCALAPPDATA%\Filee\engines</code> still points
+there for the Filee app).</p>
+<table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>FFmpeg</strong></td>
+<td>Video and audio: renders, mixing, waveforms, thumbnails, contact
+sheets</td>
+</tr>
+<tr>
+<td><strong>Ghostscript</strong></td>
+<td>PDF pages as pictures, PDF compression</td>
+</tr>
+<tr>
+<td><strong>Pandoc</strong></td>
+<td>Document conversion and reading</td>
+</tr>
+<tr>
+<td><strong>Tesseract</strong></td>
+<td>Text in images (Windows' own OCR is also used)</td>
+</tr>
+<tr>
+<td><strong>Whisper</strong> + speech model</td>
+<td>Offline speech-to-text</td>
+</tr>
+<tr>
+<td><strong>Pillow, pypdf, python-docx, openpyxl, Shapely, rawpy
+(LibRaw)</strong></td>
+<td>Built into DeskPilot: pictures, PDF building and forms, Word and
+Excel files, shape geometry, camera RAW</td>
+</tr>
+</tbody>
+</table>
+<p>To keep engines somewhere else, set the environment variable
+<code>DESKPILOT_ENGINES</code> to that folder.</p>
+<hr />
+<h2 id="11-safety-and-privacy">11. Safety and privacy</h2>
+<ul>
+<li><strong>Pause any time:</strong> <em>Pause DeskPilot</em> (desktop
+or Start menu); <em>Resume DeskPilot</em> turns it back on. While
+paused, every action is refused.</li>
+<li><strong>Emergency stop:</strong> move the mouse hard into the
+<strong>top-left corner</strong> of the screen.</li>
+<li><strong>Off-limits windows:</strong> password managers, Windows
+Security, sign-in and administrator prompts.</li>
+<li><strong>Blocked commands:</strong> formatting drives, turning off
+antivirus, deleting system folders, shutting down and similar.</li>
+<li><strong>Never writes</strong> inside Windows, Program Files or
+ProgramData.</li>
+<li><strong>ArtCraft actions that send, delete or publish</strong> (for
+example sending an email) need your explicit yes.</li>
+<li><strong>One save folder for ArtCraft:</strong>
+<code>D:\DeskPilot Studio</code> (or
+<code>Documents\DeskPilot Studio</code> without a D: drive). Change it
+in <code>%USERPROFILE%\.deskpilot\config.json</code>, for example
+<code>{ "craft_write_root": "D:\\MyWork", "craft_read_roots": ["%USERPROFILE%", "D:\\"] }</code>.</li>
+<li><strong>Activity log:</strong> every action is recorded in
+<code>%USERPROFILE%\.deskpilot\audit.log</code> (Start menu → DeskPilot
+→ <em>DeskPilot activity log</em>).</li>
+<li><strong>Everything runs on your PC.</strong> Media, speech and
+editing never leave it.</li>
+<li><strong>Studio editors security:</strong> strict
+Content-Security-Policy, no code evaluation (spreadsheet formulas use
+their own safe parser), a local-only server that accepts requests only
+from this PC with a secret token, and standard protective headers.</li>
+<li><strong>Accessibility:</strong> every button and field has a
+readable name, cards, menus and dialogs work with the keyboard, text
+meets 4.5:1 contrast, and Windows <em>reduce motion</em> and <em>high
+contrast</em> settings are respected.</li>
+</ul>
+<hr />
+<h2 id="12-where-things-are-on-this-pc">12. Where things are on this
+PC</h2>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>D:\DeskPilot</code></td>
+<td>The DeskPilot program (this zip's contents) and its Python
+environment <code>.venv</code></td>
+</tr>
+<tr>
+<td><code>D:\DeskPilot\.venv\Scripts\deskpilot.exe</code></td>
+<td>The AI connection (MCP server)</td>
+</tr>
+<tr>
+<td><code>D:\DeskPilot\.venv\Scripts\deskpilot-studio.exe</code></td>
+<td>The Studio dock</td>
+</tr>
+<tr>
+<td><code>D:\DeskPilot\.venv\Scripts\deskpilot-editors.exe</code></td>
+<td>The Studio editors</td>
+</tr>
+<tr>
+<td><code>D:\DeskPilot Studio\Projects\</code></td>
+<td>Your projects (Asset Shelf)</td>
+</tr>
+<tr>
+<td><code>D:\DeskPilot Studio\tasks\</code></td>
+<td>Agent reports and results</td>
+</tr>
+<tr>
+<td><code>D:\Tools\engines\</code></td>
+<td>FFmpeg, Ghostscript, Pandoc, Tesseract, Whisper</td>
+</tr>
+<tr>
+<td><code>%USERPROFILE%\.deskpilot\</code></td>
+<td>Settings (<code>config.json</code>), pause flag, activity log, task
+records, editors error log</td>
+</tr>
+<tr>
+<td><code>%USERPROFILE%\.claude\skills\</code></td>
+<td>Skills for Claude (DeskPilot playbook, Replica, writing and design
+skills)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="13-troubleshooting">13. Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The AI says DeskPilot is not available</td>
+<td>Restart the AI app; ask it to run <code>deskpilot_doctor</code></td>
+</tr>
+<tr>
+<td>Every action is refused</td>
+<td>DeskPilot is paused: use <em>Resume DeskPilot</em></td>
+</tr>
+<tr>
+<td>Video, PDF or speech tools fail</td>
+<td><code>deskpilot_doctor</code> shows which engine is missing and how
+to install it</td>
+</tr>
+<tr>
+<td>Renders are slow or fail with "memory"</td>
+<td>Close browser tabs and unused apps; this PC has 4 GB of RAM.
+DeskPilot already runs heavy jobs one at a time when memory is low</td>
+</tr>
+<tr>
+<td>Something looks wrong in the editors</td>
+<td>See <code>%USERPROFILE%\.deskpilot\editors-errors.log</code></td>
+</tr>
+<tr>
+<td>You want to check everything still works</td>
+<td>Run <code>D:\DeskPilot Studio\tests\run_selftest.py</code>: it opens
+the editors and runs 87 checks across all eight editors (report in
+<code>%USERPROFILE%\.deskpilot\selftest.json</code>)</td>
+</tr>
+<tr>
+<td>An app opened by an agent closes when the AI session ends</td>
+<td>Should not happen: apps are started through Windows Explorer so they
+belong to you</td>
+</tr>
+<tr>
+<td>An ArtCraft app cannot save</td>
+<td>It may only save inside <code>D:\DeskPilot Studio</code> (see
+section 11)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="14-what-each-program-file-does-for-developers">14. What each
+program file does (for developers)</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>deskpilot\server.py</code></td>
+<td>The MCP server: all 57 tools, the AI's instructions</td>
+</tr>
+<tr>
+<td><code>deskpilot\tasks.py</code></td>
+<td>Agents: planning, stages, parallel lanes, heavy-job limits,
+reports</td>
+</tr>
+<tr>
+<td><code>deskpilot\cursors.py</code>, <code>overlay.py</code></td>
+<td>Live agent cursors, highlights, checklists, progress panel</td>
+</tr>
+<tr>
+<td><code>deskpilot\craft.py</code></td>
+<td>Connection to ArtCraft apps (their own AI tools, live on-screen
+mode)</td>
+</tr>
+<tr>
+<td><code>deskpilot\media.py</code></td>
+<td>Pictures, video, speech, documents and OCR using the engines</td>
+</tr>
+<tr>
+<td><code>deskpilot\safety.py</code></td>
+<td>Pause, blocked commands, off-limits windows, protected folders,
+activity log</td>
+</tr>
+<tr>
+<td><code>deskpilot\doctor.py</code></td>
+<td>Self-check and playbook</td>
+</tr>
+<tr>
+<td><code>deskpilot\connect.py</code></td>
+<td>Connects DeskPilot to AI apps and installs engines</td>
+</tr>
+<tr>
+<td><code>deskpilot\shortcuts.py</code></td>
+<td>Keyboard shortcut lists</td>
+</tr>
+<tr>
+<td><code>deskpilot\studio\catalog.py</code></td>
+<td>The catalogue of editing apps (ArtCraft, Adobe, Affinity,
+Blackmagic, Microsoft)</td>
+</tr>
+<tr>
+<td><code>deskpilot\studio\core.py</code></td>
+<td>Projects, shelf, thumbnails, launching apps, side-by-side
+layout</td>
+</tr>
+<tr>
+<td><code>deskpilot\studio\app.py</code></td>
+<td>The Studio dock window</td>
+</tr>
+<tr>
+<td><code>deskpilot\studio\engine.py</code></td>
+<td>The editors engine: video, motion, audio, photo, PDF, Word, Excel,
+local media server</td>
+</tr>
+<tr>
+<td><code>deskpilot\studio\suite.py</code></td>
+<td>The editors window and its bridge to the engine</td>
+</tr>
+<tr>
+<td><code>deskpilot\studio\suite\*.js</code></td>
+<td>One file per editor (<code>photo</code>, <code>vector</code>,
+<code>video</code>, <code>motion</code>, <code>audio</code>,
+<code>pdf</code>, <code>docs</code>, <code>sheets</code>) plus the shell
+(<code>app.js</code>)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="15-what-it-cannot-do-yet">15. What it cannot do (yet)</h2>
+<ul>
+<li><strong>Adobe, Affinity and DaVinci are not included.</strong> The
+dock links to their official sites; agents can drive them only by
+clicking, which is slower than ArtCraft or the built-in editors.</li>
+<li><strong>3D is lighter than Blender.</strong> No editing of
+individual points or faces, no 3D booleans, no painted UV textures, no
+bones or character rigs, no physics, and no shadows or ray tracing
+(lighting is real-time shading). For precise engineering parts use
+<strong>SolidCraft</strong> (parametric CAD) and
+<strong>CADCraft</strong>, which DeskPilot's agents drive fully.</li>
+<li><strong>Built-in editors are lighter than the big professional
+apps.</strong> Also missing: AI image generation (generative fill needs
+an image-generation model this PC cannot run), certified digital
+signatures (the signature tool draws your signature; it does not add a
+cryptographic certificate), particle and 3D effects in Nodes, and lens
+corrections for RAW.</li>
+<li>Not checked by hand yet: microphone recording, printing from Docs,
+and dragging files with a real mouse.</li>
+</ul>
+<hr />
+<h2 id="16-glossary-what-is-what">16. Glossary: what is what</h2>
+<table>
+<thead>
+<tr>
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>AI app</strong></td>
+<td>The assistant you talk to (Claude, ChatGPT, Cursor...)</td>
+</tr>
+<tr>
+<td><strong>MCP</strong></td>
+<td>Model Context Protocol, the open standard that lets AI apps use
+tools like DeskPilot</td>
+</tr>
+<tr>
+<td><strong>Tool</strong></td>
+<td>One action DeskPilot offers the AI (for example
+<code>click_element</code>)</td>
+</tr>
+<tr>
+<td><strong>Agent</strong></td>
+<td>A worker that runs a list of steps; several agents run at the same
+time</td>
+</tr>
+<tr>
+<td><strong>Task</strong></td>
+<td>One job made of agents; it has a report</td>
+</tr>
+<tr>
+<td><strong>Stage</strong></td>
+<td>A step in a team: makers (1), then editors (2), then checkers
+(3)</td>
+</tr>
+<tr>
+<td><strong>Maker / editor / checker</strong></td>
+<td>Agents that create elements / assemble them / review the result</td>
+</tr>
+<tr>
+<td><strong>Project</strong></td>
+<td>A folder of related files</td>
+</tr>
+<tr>
+<td><strong>Asset Shelf</strong></td>
+<td>The project folder shown as thumbnails, shared by every tool and
+agent</td>
+</tr>
+<tr>
+<td><strong>Studio dock</strong></td>
+<td>The launcher for every editing app on the PC</td>
+</tr>
+<tr>
+<td><strong>Studio editors</strong></td>
+<td>The eight built-in editors in one window</td>
+</tr>
+<tr>
+<td><strong>Engine</strong></td>
+<td>A helper program that does heavy work (FFmpeg, Ghostscript...)</td>
+</tr>
+<tr>
+<td><strong>ArtCraft</strong></td>
+<td>A family of creative apps on this PC with their own AI tools</td>
+</tr>
+<tr>
+<td><strong>Keyframe</strong></td>
+<td>A value at a moment in time; motion graphics move between
+keyframes</td>
+</tr>
+<tr>
+<td><strong>Easing</strong></td>
+<td>How a movement speeds up or slows down between keyframes</td>
+</tr>
+<tr>
+<td><strong>Timeline</strong></td>
+<td>The tracks in Video, Motion and Audio, read left to right in
+time</td>
+</tr>
+<tr>
+<td><strong>Render / export</strong></td>
+<td>Turning a project into a finished file (MP4, PNG, PDF...)</td>
+</tr>
+<tr>
+<td><strong>OCR</strong></td>
+<td>Reading text from a picture</td>
+</tr>
+<tr>
+<td><strong>Contact sheet</strong></td>
+<td>One image with several frames of a video side by side</td>
+</tr>
+<tr>
+<td><strong>Pause flag</strong></td>
+<td>The switch that stops DeskPilot from acting</td>
+</tr>
+<tr>
+<td><strong>Activity (audit) log</strong></td>
+<td>The record of every action DeskPilot took</td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>

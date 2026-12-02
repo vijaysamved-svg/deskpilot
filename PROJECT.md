@@ -1,0 +1,156 @@
+# DeskPilot Studio: the whole project, explained
+
+Last updated: 2 December 2026. Owner: vijaysamved-svg (private).
+
+## 1. The goal, in one paragraph
+
+One Windows desktop app, **DeskPilot Studio**, with **every creative and office tool in one dashboard**: photo,
+design, video, motion graphics, compositing, 3D, audio, PDF, Word and Excel. It is built from the **best
+open-source tools**, each one **made fully ours** (our name and icon, works offline, no outside services,
+no dependence on anyone's website, Discord or update server), **combined** so they work together, and
+**tested** so it is reliable with no hidden bugs. AI agent teams (makers, editors, checkers) can drive
+every tool through **DeskPilot**, our MCP server, while you watch or work side by side.
+
+## 2. What exists today
+
+### 2.1 DeskPilot (the AI connection), folder `deskpilot/`
+
+An MCP server that gives an AI app **59 tools** to work on this PC:
+
+| Group | What it does |
+|---|---|
+| See the PC | Screenshots of one window (never other screens), window lists, text on screen |
+| Control the PC | Mouse, keyboard, windows, apps |
+| Files and commands | Read, write and search files; run commands (safely) |
+| Understand media | Image, video-frame and PDF-page understanding, speech to text (Whisper), OCR (Windows) |
+| Guide you | On-screen pointers and steps when you want to learn or click yourself |
+| Craft engine | `craft_apps`, `craft_tools`, `craft_call`, `craft_open`, `craft_find_command`, `craft_apply`: search and run about 9,800 commands of the creative engines |
+| Agents | Teams of agents working at the same time (makers, editors, checkers) |
+| Studio | Open files in the editors, make videos, PDFs, documents, sheets, 3D scenes |
+| Safety | Pause switch, audit log, confirmation for anything that sends, deletes or publishes |
+
+Main files: `server.py` (all tools), `craft.py` (finds the engines), `media.py` (OCR, speech, media),
+`safety.py`, `overlay.py`, `tasks.py` (agent teams), `doctor.py` (self-check).
+
+### 2.2 DeskPilot Studio (the dashboard), folder `deskpilot/studio/`
+
+One window (`deskpilot-editors.exe`) with a rail of editors, an **asset shelf** shared by all of them,
+**side by side** editing and **Send to...** between editors.
+
+| Editor | Main tools |
+|---|---|
+| Photo | 26 tools (selections, brushes, heal, clone, gradient, text), layers, adjustments, History / Info / Histogram, RAW |
+| Design | Vector drawing, booleans, posters, layouts, slides, SVG |
+| Video | Timeline, transitions, titles, audio, colour grading, auto captions (speech to subtitles) |
+| Motion | Keyframes, easing, layer effects (blur, glow, shadow, stroke, tint) |
+| Nodes | Node compositing: keying, masks, merges |
+| 3D | Shapes, extrude, lathe, sculpting, textures, animation, STL / OBJ |
+| Audio | Waveform editing, effects, mixing |
+| PDF | Acrobat-style "All tools": edit, OCR, true redaction, AES-256 passwords, forms, stamps, export to Word / text / HTML |
+| Docs | Word documents with comments and tracked changes |
+| Sheets | Excel workbooks |
+
+Key files: `suite.py` (bridge between window and engines), `engine.py` (FFmpeg, Ghostscript, Pillow,
+pypdf, python-docx, openpyxl, Shapely, rawpy), `craftlink.py` (the "nervous system" that talks to the
+creative engines), `suite/*.js` (each editor), `suite/selftest.js` (91 checks run inside the real window).
+
+**Ctrl+K** searches every engine command; **Craft apps** opens the current file in the full app.
+
+## 3. The engines: Craft apps made ours ("Pilot apps")
+
+The heavy engines come from the open-source Craft apps (github.com/storytold, **MIT OR Apache-2.0**).
+We do not use them as they come. Each one goes through the same recipe:
+
+1. **Choose**: open source with a permissive licence only.
+2. **Make it ours**: our name and icon; the ArtCraft names and logos removed (their brand licence
+   requires this for modified versions); no Discord, website, "more apps" or feedback links; no update
+   checks; no online services; works fully offline.
+3. **Keep what the licence asks**: their copyright lines, LICENSE files and authorship records stay,
+   with a plain "based on ... by the ArtCraft team" note. Nothing claims their work as ours.
+4. **Build and test** on GitHub (Windows), with their own test suite plus our tests. An app is done
+   only when its build and tests pass.
+5. **Connect** it to the Studio, the Ctrl+K palette and the agent teams.
+
+| Our app | Based on | Backs the editor | Status (2 Dec 2026) |
+|---|---|---|---|
+| PilotFX | EffectCraft | Motion | Rebranded, offline, building |
+| PilotPhoto | PhotoCraft | Photo | Rebranded, offline, building |
+| PilotVector | VectorCraft | Design | Rebranded, offline, building |
+| PilotFilm | FilmCraft | Video | Rebranded, offline, building |
+| PilotPDF | PdfCraft | PDF | Rebranded, offline, building |
+| PilotWord, PilotGrid, PilotDeck, PilotSound | WordCraft, GridCraft, DeckCraft, SoundCraft | Docs, Sheets, Design, Audio | Next |
+| PilotDesign, PilotFrame, PilotLight, PilotAnimate | DesignCraft, FigCraft, LightCraft, AniCraft | Design, Photo, Motion | Later |
+| PilotSolid, PilotCAD, PilotTexture, PilotMaterial | SolidCraft, CADCraft, TextureCraft, MaterialCraft | 3D | Later |
+| (none) | MailCraft | | Not needed, left out |
+
+Each Pilot app has its own private repository: `vijaysamved-svg/pilotfx`, `pilotphoto`, `pilotvector`,
+`pilotfilm`, `pilotpdf`.
+
+### 3.1 The tools that do the work (folder `D:\DeskPilot\forks`, not in this repository)
+
+| File | What it does |
+|---|---|
+| `rebrand.py` | Renames every brand name in all spellings, renames files, keeps borrowed library names (`filmcraft-color`, `craft_doc::Kind::VectorCraft` ...) and licence/credit lines, adds the "based on" note |
+| `make_icons.py` | Draws our own app icons, DeskPilot mark and wordmark in every file name the code embeds |
+| `fix_lock.py` | Repairs `Cargo.lock` so libraries downloaded from upstream keep their real names |
+| `publish.ps1` | Switches off upstream workflows, adds our Windows build + tests, creates the private repo and pushes |
+| `..\DeskPilot Studio\tests\pilot_shot.py` | Downloads a finished build, checks its CLI, opens it and screenshots only its window |
+
+### 3.2 What "offline" means in each app
+
+| | PilotFX | PilotPhoto | PilotVector | PilotFilm | PilotPDF |
+|---|---|---|---|---|---|
+| Discord button / card removed | yes | yes | yes | yes | yes |
+| Website / GitHub / feedback links removed | yes | yes | yes | yes | yes |
+| "More apps" / community footer removed | yes | yes | (none) | yes | yes |
+| Online update check off | yes | yes | yes | yes | yes |
+| Help opens local docs | yes | (no web help) | (no web help) | (no web help) | (no web help) |
+| Internet code compiled in | none | none | none | none (model download feature off) | none |
+
+## 4. Other open-source parts we use
+
+FFmpeg (video), Ghostscript (PDF), Whisper (speech to text), Windows OCR, Pillow, pypdf, python-docx,
+openpyxl, Shapely, rawpy, tifffile, pywebview (WebView2). More are added only where there is a real gap,
+after checking licence, quality and maintenance.
+
+## 5. Safety and privacy rules of the project
+
+- Screenshots capture one app window only, never the user's other screens.
+- Nothing is sent, deleted or published without the user's yes; DeskPilot has a pause switch and an audit log.
+- No passwords, keys or personal data in the code or the repositories.
+- GitHub work uses the vijaysamved-svg account only.
+- Licences are respected: credits kept, brand marks of others removed.
+
+## 6. How it is tested
+
+- `tests/run_selftest.py` runs 91 checks inside the real Studio window (last full run: 85-88 of 91;
+  the failures came from the PC running out of memory, 0.05-0.2 GB free of 4 GB, not from code bugs).
+- Each Pilot app: its own Rust test suite on GitHub, updated where we changed behaviour.
+- Each Pilot app: `pilot_shot.py` opens it and screenshots it.
+
+## 7. Known limits
+
+- **Memory**: 4 GB RAM is the biggest risk; 8-16 GB would make the Studio and the Pilot apps stable.
+- **GitHub build minutes**: private repositories get 2,000 free minutes a month and Windows minutes
+  count double; each Pilot app build uses about 60-120 minutes.
+- The upstream apps are alpha software; we fix what we find, and pull their fixes by re-running the recipe.
+
+## 8. History (short)
+
+1. DeskPilot MCP server: see, control and guide on the PC; agent teams.
+2. DeskPilot Studio: one window with all editors, asset shelf, side by side.
+3. Rounds of features: Photo tool column, Acrobat-style PDF tools, After Effects-style Motion,
+   Nodes, RAW, captions, 3D with sculpting, textures and animation.
+4. Craft engine link: 18 engines (MailCraft excluded), about 9,800 commands, Ctrl+K palette, agent tools.
+5. Pilot apps: five engines rebranded, made offline and building on GitHub; the rest follow.
+
+## 9. Where things are on this PC
+
+| Path | What |
+|---|---|
+| `D:\DeskPilot` | This repository (DeskPilot + Studio) |
+| `D:\DeskPilot\forks` | The Pilot app sources and the rebrand tools |
+| `D:\DeskPilot\engines` | Finished Pilot app builds (downloaded from GitHub) |
+| `D:\DeskPilot\backups` | Backup of the deleted free-seo-tracker (OpenRank) repository |
+| `D:\DeskPilot Studio` | Projects, test scripts and screenshots |
+| `C:\Users\admin\Desktop\DeskPilot.zip` | The packaged app (1 Dec 2026), also attached to this repository's first release |

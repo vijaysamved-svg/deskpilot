@@ -1,0 +1,425 @@
+/* DeskPilot Studio shell: rail, projects, shared asset shelf, split view, menus, dialogs, bridge. */
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'html') el.innerHTML = v;
+    else if (k in el && typeof v !== 'string') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(k));
+  return el;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const uid = () => Math.random().toString(36).slice(2, 9);
+const fmtTime = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return `${String(m).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}`; };
+const fmtSize = (b) => b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+const baseName = (p) => (p || '').split(/[\\/]/).pop();
+const stem = (p) => baseName(p).replace(/\.[^.]+$/, '');
+const extOf = (p) => (baseName(p).match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
+const deep = (o) => JSON.parse(JSON.stringify(o));
+
+const KIND_EDITOR = { image: 'photo', raw: 'photo', video: 'video', audio: 'audio', pdf: 'pdf', doc: 'docs', sheet: 'sheets' };
+const EXT_EDITOR = { svg: 'vector', dpvector: 'vector', dpvideo: 'video', dpmotion: 'motion', dpaudio: 'audio', dpphoto: 'photo', dpnodes: 'nodes', dp3d: 'model3d', obj: 'model3d', stl: 'model3d' };
+const EDITOR_NAMES = { home: 'Home', photo: 'Photo', vector: 'Design', video: 'Video', motion: 'Motion', nodes: 'Nodes', model3d: '3D', audio: 'Audio', pdf: 'PDF', docs: 'Docs', sheets: 'Sheets' };
+
+const Studio = {
+  editors: {}, mounted: {}, primary: 'home', second: null, project: '', shelf: [], mediaBase: '', root: '',
+  register(name, ed) { this.editors[name] = ed; },
+
+  async api(name, ...args) {
+    const k = new URLSearchParams(location.search).get('k');
+    if (k && !window.pywebview) {   // browser mode (developer): same calls over the local server
+      const r = await (await fetch(`/api/${k}/${name}`, { method: 'POST', body: JSON.stringify(args) })).json();
+      if (r && r.error) throw new Error(r.error);
+      return r;
+    }
+    for (let i = 0; !(window.pywebview && window.pywebview.api && window.pywebview.api[name]); i++) {
+      if (i > 200) throw new Error('editor bridge not ready');
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    const r = await window.pywebview.api[name](...args);
+    if (r && r.error) throw new Error(r.error);
+    return r;
+  },
+  async run(label, fn) {   // show progress, catch errors, toast the result
+    const st = $('#status');
+    st.textContent = label + '…'; st.classList.add('busy');
+    try { const r = await fn(); st.classList.remove('busy'); st.textContent = ''; return r; }
+    catch (e) { st.classList.remove('busy'); st.textContent = ''; this.toast(String(e.message || e).slice(0, 300), true); throw e; }
+  },
+  toast(msg, bad = false) {
+    const t = $('#toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+    clearTimeout(this._tt); this._tt = setTimeout(() => (t.className = ''), bad ? 6000 : 2600);
+  },
+  url(path) { return this.mediaBase + String(path).replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/') + '?v=' + (this._bust || 0); },
+
+  // ---------------------------------------------------------------- boot
+  async boot() {
+    const st = await this.api('state');
+    Object.assign(this, { project: st.project, mediaBase: st.media_base, root: st.folder });
+    this.fillProjects(st.projects);
+    $$('#rail button').forEach((b) => b.addEventListener('click', (e) => this.show(b.dataset.view, e.shiftKey)));
+    $('#project').onchange = async (e) => { const s = await this.api('set_project', e.target.value); this.project = s.project; this.root = s.folder; this.refreshShelf(true); this.renderHome(); };
+    $('#newProject').onclick = async () => {
+      const v = await this.ask('New project', [{ key: 'name', label: 'Project name', value: 'New Project' }]);
+      if (!v) return; const s = await this.api('set_project', v.name); this.project = s.project; this.root = s.folder; this.fillProjects(s.projects); this.refreshShelf(true);
+    };
+    $('#shelfBtn').onclick = () => { $('#app').classList.toggle('noshelf'); this.resized(); };
+    $('#splitBtn').onclick = (e) => this.splitMenu(e.currentTarget);
+    $('#craftBtn').onclick = () => this.craftPalette();
+    $('#craftApps').onclick = (e) => this.craftAppsMenu(e.currentTarget);
+    $('#addFiles').onclick = async () => { await this.api('add_files'); this.refreshShelf(true); };
+    $('#openFolder').onclick = () => this.api('open_folder');
+    $('#shelfFilter').oninput = () => this.drawShelf();
+    document.addEventListener('click', (e) => { if (!e.target.closest('#menu')) $('#menu').hidden = true; });
+    document.addEventListener('keydown', (e) => this.keys(e));
+    window.addEventListener('resize', () => this.resized());
+    this.show('home');
+    this.refreshShelf(true);
+    setInterval(() => this.refreshShelf(false), 2500);
+    setInterval(() => this.checkOpenRequests(), 1500);
+    setInterval(() => { if (this.primary === 'home') this.renderJobs(); }, 4000);
+  },
+  fillProjects(list) {
+    const sel = $('#project'); sel.innerHTML = '';
+    for (const p of (list || []).includes(this.project) ? list : [...(list || []), this.project]) sel.append(h('option', { value: p, selected: p === this.project }, p));
+  },
+  keys(e) {
+    const inField = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable ||
+      (!e.ctrlKey && e.target !== document.body && e.target.closest && e.target.closest('button,[role=button],[role=menuitem],[tabindex],a[href],#menu,#modal'));
+    const ed = this.editors[this.focusEditor || this.primary];
+    if (e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); ed && ed.save && ed.save(); return; }
+    if (e.ctrlKey && e.key.toLowerCase() === 'e') { e.preventDefault(); ed && ed.export && ed.export(); return; }
+    if (e.ctrlKey && e.key.toLowerCase() === 'k') { e.preventDefault(); this.craftPalette(); return; }
+    if (inField) return;
+    if (e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); ed && ed.undo && ed.undo(); return; }
+    if (e.ctrlKey && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); ed && ed.redo && ed.redo(); return; }
+    ed && ed.key && ed.key(e);
+  },
+
+  // ---------------------------------------------------------------- views
+  view(name) {
+    let el = $(`#view-${name}`);
+    if (!el) {
+      el = h('section', { id: `view-${name}`, class: 'view', 'aria-label': EDITOR_NAMES[name] });
+      el.addEventListener('pointerdown', () => (this.focusEditor = name), true);
+      $('#main').append(el);
+    }
+    if (!this.mounted[name]) {
+      this.mounted[name] = true;
+      if (name === 'home') this.renderHome(); else this.editors[name].mount(el);
+      if (name !== 'home') this.dropZone(el, name);
+    }
+    return el;
+  },
+  show(name, asSecond = false) {
+    if (asSecond && name !== this.primary) this.second = name;
+    else if (name === this.second) { this.second = this.primary; this.primary = name; }
+    else this.primary = name;
+    if (this.second === this.primary) this.second = null;
+    $$('.view').forEach((v) => v.classList.remove('show'));
+    const a = this.view(this.primary); a.classList.add('show'); a.style.order = 0;
+    if (this.second) { const b = this.view(this.second); b.classList.add('show'); b.style.order = 1; }
+    $('#main').classList.toggle('split', !!this.second);
+    $$('#rail button').forEach((b) => { b.classList.toggle('on', b.dataset.view === this.primary); b.classList.toggle('second', b.dataset.view === this.second); });
+    $('#splitBtn').classList.toggle('on', !!this.second);
+    this.focusEditor = this.primary;
+    if (this.primary === 'home') this.renderHome();
+    this.resized();
+  },
+  splitMenu(anchor) {
+    const items = [{ label: 'Show next to ' + EDITOR_NAMES[this.primary] }];
+    for (const k of Object.keys(EDITOR_NAMES)) if (k !== this.primary && k !== 'home') items.push({ label: EDITOR_NAMES[k], on: () => this.show(k, true) });
+    if (this.second) items.push({ label: '— Close side by side', on: () => { this.second = null; this.show(this.primary); } });
+    const r = anchor.getBoundingClientRect(); this.menu(r.left - 60, r.bottom + 4, items);
+  },
+  resized() { clearTimeout(this._rz); this._rz = setTimeout(() => { for (const k of [this.primary, this.second]) { const ed = this.editors[k]; ed && ed.resize && ed.resize(); } }, 60); },
+
+  // ---------------------------------------------------------------- open & send files
+  editorFor(path, kind) { return EXT_EDITOR[extOf(path)] || KIND_EDITOR[kind || this.kindOf(path)] || null; },
+  kindOf(path) {
+    const e = extOf(path);
+    if (['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'svg'].includes(e)) return 'image';
+    if (['dng', 'cr2', 'cr3', 'crw', 'nef', 'nrw', 'arw', 'srf', 'sr2', 'orf', 'rw2', 'raf', 'pef', 'srw', 'rwl', '3fr', 'iiq', 'x3f'].includes(e)) return 'raw';
+    if (['mp4', 'mov', 'mkv', 'webm', 'avi', 'm4v'].includes(e)) return 'video';
+    if (['wav', 'mp3', 'flac', 'ogg', 'm4a', 'aac'].includes(e)) return 'audio';
+    if (e === 'pdf') return 'pdf';
+    if (['docx', 'txt', 'md', 'html'].includes(e)) return 'doc';
+    if (['xlsx', 'csv'].includes(e)) return 'sheet';
+    return 'file';
+  },
+  async followProject(path) {   // a file from another project switches the shelf to that project
+    const norm = (p) => String(p).replace(/\//g, '\\').toLowerCase();
+    const projectsRoot = norm(this.root).replace(/\\[^\\]+\\?$/, '');
+    const rel = norm(path).startsWith(projectsRoot + '\\') ? String(path).replace(/\//g, '\\').slice(projectsRoot.length + 1) : null;
+    const name = rel && rel.split('\\')[0];
+    if (!name || !rel.includes('\\') || name.toLowerCase() === this.project.toLowerCase()) return;
+    const s = await this.api('set_project', String(path).replace(/\//g, '\\').slice(projectsRoot.length + 1).split('\\')[0]);
+    this.project = s.project; this.root = s.folder; this.fillProjects(s.projects); this.refreshShelf(true);
+  },
+  async open(path, editor) {
+    await this.followProject(path).catch(() => {});
+    editor = editor || this.editorFor(path);
+    if (!editor) { this.toast('No built-in editor for this file type yet'); return; }
+    if (this.second === editor) this.view(editor); else this.show(editor);
+    this.lastFile = this.lastFile || {}; this.lastFile[editor] = path;
+    const info = await this.run('Opening ' + baseName(path), () => this.api('open', path));
+    await this.editors[editor].open(path, info);
+    this.toast('Opened ' + baseName(path) + ' in ' + EDITOR_NAMES[editor]);
+  },
+  async sendTo(path, editor) {
+    const ed = this.editors[editor];
+    this.view(editor);
+    if (!ed.accept) return this.open(path, editor);
+    const info = await this.api('open', path);
+    await ed.accept(path, info.kind === 'image' && extOf(path) === 'svg' ? 'image' : this.kindOf(path), info);
+    if (this.primary !== editor && this.second !== editor) this.show(editor);
+    this.toast(`Added ${baseName(path)} to ${EDITOR_NAMES[editor]}`);
+  },
+  dropZone(el, editor) {
+    el.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('text/dp-path')) e.preventDefault(); });
+    el.addEventListener('drop', (e) => { const p = e.dataTransfer.getData('text/dp-path'); if (p) { e.preventDefault(); this.sendTo(p, editor); } });
+  },
+  async checkOpenRequests() {
+    try { const r = await this.api('pending_open');
+      if (r && r.editor === 'selftest') { await this.selfTest(r.project || 'Engine Test'); return; }
+      if (r && r.path) { this.refreshShelf(true); await this.open(r.path, r.editor || undefined); } } catch (e) { /* ignore */ }
+  },
+  // save helper: ask for a name inside the project, return the result of fn(name)
+  async saveAs(defName, fn, label = 'Save to project') {
+    const v = await this.ask(label, [{ key: 'name', label: 'File name (in ' + this.project + ')', value: defName }]);
+    if (!v || !v.name) return null;
+    const r = await this.run('Saving ' + v.name, () => fn(v.name));
+    this._bust = Date.now(); this.refreshShelf(true);
+    if (r && r.path) this.toast('Saved ' + baseName(r.path));
+    return r;
+  },
+
+  // ---------------------------------------------------------------- shelf
+  async refreshShelf(force) {
+    try {
+      const sig = await this.api('signature');
+      if (!force && sig === this._sig) return;
+      this._sig = sig; this.shelf = await this.api('shelf'); this.drawShelf();
+      if (this.primary === 'home') this.renderRecent();
+    } catch (e) { /* bridge busy */ }
+  },
+  drawShelf() {
+    const q = ($('#shelfFilter').value || '').toLowerCase();
+    const list = $('#shelfList'); list.innerHTML = '';
+    const items = this.shelf.filter((a) => !q || a.name.toLowerCase().includes(q) || a.kind.includes(q));
+    if (!items.length) list.append(h('div', { class: 'empty', style: { gridColumn: '1/-1' } }, 'No files yet. Make something, or add files with ＋.'));
+    for (const a of items) list.append(this.card(a));
+  },
+  card(a) {
+    const th = h('div', { class: 'th' }, a.kind === 'file' ? extOf(a.name) : a.kind);
+    if (extOf(a.name) === 'svg') th.style.backgroundImage = `url("${this.url(a.path)}")`, th.textContent = '';
+    else if (['image', 'raw', 'video', 'pdf'].includes(a.kind)) this.thumb(a.path).then((u) => { if (u) { th.style.backgroundImage = `url("${u}")`; th.textContent = ''; } });
+    const c = h('div', { class: 'card', draggable: true, tabindex: 0, role: 'button', 'aria-label': `${a.name}, ${a.kind}. Enter opens it, Shift+F10 shows more`, title: a.rel + ' — click to open, right-click for more',
+      onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); this.fileMenu(a, r.left, r.bottom); } },
+      onclick: () => this.open(a.path),
+      oncontextmenu: (e) => { e.preventDefault(); this.fileMenu(a, e.clientX, e.clientY); },
+      ondragstart: (e) => { e.dataTransfer.setData('text/dp-path', a.path); e.dataTransfer.effectAllowed = 'copy'; } },
+      th, h('div', { class: 'meta' }, h('div', {}, a.name), h('small', {}, `${a.kind} · ${fmtSize(a.size)}`)));
+    return c;
+  },
+  thumb(path) {   // small cached previews, at most 3 requests at a time
+    this._thumbs = this._thumbs || {}; this._tq = this._tq || [];
+    const key = path + '|' + (this.shelf.find((s) => s.path === path) || {}).mtime;
+    if (this._thumbs[key]) return this._thumbs[key];
+    const p = new Promise((resolve) => this._tq.push({ path, resolve }));
+    this._thumbs[key] = p; this.pumpThumbs(); return p;
+  },
+  pumpThumbs() {
+    this._tn = this._tn || 0;
+    while (this._tn < 3 && this._tq.length) {
+      const job = this._tq.shift(); this._tn++;
+      this.api('thumb', job.path).catch(() => null).then((u) => { this._tn--; job.resolve(u); this.pumpThumbs(); });
+    }
+  },
+  fileMenu(a, x, y) {
+    const items = [{ label: a.name }];
+    const best = this.editorFor(a.path, a.kind);
+    if (best) items.push({ label: 'Open in ' + EDITOR_NAMES[best], on: () => this.open(a.path, best) });
+    const sends = { image: ['vector', 'video', 'motion', 'nodes', 'pdf', 'docs'], video: ['video', 'nodes'], audio: ['video', 'audio', 'motion'], pdf: ['pdf'], doc: ['docs'], sheet: ['sheets'] }[a.kind] || [];
+    for (const ed of sends) items.push({ label: 'Add to ' + EDITOR_NAMES[ed], on: () => this.sendTo(a.path, ed) });
+    items.push({ label: 'Open with the default Windows app', on: () => this.api('open_external', a.path) });
+    items.push({ label: 'Show in folder', on: () => this.api('reveal', a.path) });
+    this.menu(x, y, items);
+  },
+
+  // ---------------------------------------------------------------- home
+  renderHome() {
+    const el = this.view('home');
+    if (!el.firstChild) {
+      const tiles = [
+        ['photo', '◐', 'Photo', 'Layers, brushes, crop, adjustments, filters, text'],
+        ['vector', '✎', 'Design', 'Illustration, posters, flyers, social posts, slides'],
+        ['video', '▶', 'Video', 'Timeline, cuts, titles, music, fades, export MP4'],
+        ['motion', '✺', 'Motion', 'Keyframed motion graphics, logo reveals, titles'],
+        ['nodes', '⧉', 'Nodes', 'Compositing graph: green screen, masks, blends, picture-in-picture'],
+        ['model3d', '⬢', '3D', 'Model with shapes, extrude and lathe; materials, lights; STL for 3D printing'],
+        ['audio', '♫', 'Audio', 'Multitrack, trim, fades, mix, music beds'],
+        ['pdf', '▦', 'PDF', 'Merge, split, reorder, rotate, notes, compress'],
+        ['docs', '¶', 'Docs', 'Write and format Word documents'],
+        ['sheets', '▥', 'Sheets', 'Spreadsheets with formulas and charts'],
+      ];
+      el.append(h('div', { class: 'home' },
+        h('h1', {}, 'Every editing tool in one place'),
+        h('div', { class: 'sub' }, 'Pick a tool, or open any file from the shelf. Files are shared by every tool and by your agents, so a photo you finish here is one click away in the video editor. Shift-click a tool to show it side by side.'),
+        h('div', { class: 'tiles' }, tiles.map(([k, i, t, d]) => h('button', { class: 'tile', onclick: (e) => this.show(k, e.shiftKey) }, h('i', {}, i), h('b', {}, t), h('small', {}, d)))),
+        h('section', {}, h('h2', {}, 'Craft engine'), h('div', { class: 'sub', style: { marginBottom: '10px' } }, 'The Studio runs on the open-source Craft apps: their command engines do the heavy work (Ctrl+K searches every command), and each editor can open its file in the full Craft app.'), h('div', { id: 'crafts', class: 'tiles' })),
+        h('section', {}, h('h2', {}, 'Recent files'), h('div', { id: 'recent', class: 'tiles' })),
+        h('section', {}, h('h2', {}, 'Agent teams'), h('div', { id: 'jobs', class: 'jobs' }, h('div', { class: 'hint' }, 'When you ask your AI for a job, its agents show up here: makers first, then editors, then checkers.')))));
+    }
+    this.renderRecent(); this.renderJobs(); this.renderCrafts();
+  },
+  async renderCrafts() {
+    const box = $('#crafts'); if (!box || box.dataset.done) return; const apps = await this.craftApps(); box.innerHTML = ''; box.dataset.done = '1';
+    for (const a of apps) box.append(h('button', { class: 'tile', onclick: () => this.api('craft_open', a.id, null), title: 'Open ' + a.name }, h('b', {}, a.name), h('small', {}, a.about),
+      h('small', {}, `${a.commands ? a.commands.toLocaleString() + ' commands · ' : ''}backs ${EDITOR_NAMES[a.editor] || 'Home'}`)));
+  },
+  renderRecent() {
+    const r = $('#recent'); if (!r) return; r.innerHTML = '';
+    const items = this.shelf.slice(0, 8);
+    if (!items.length) r.append(h('div', { class: 'hint' }, 'Nothing in this project yet.'));
+    for (const a of items) r.append(this.card(a));
+  },
+  async renderJobs() {
+    const box = $('#jobs'); if (!box) return;
+    let jobs = []; try { jobs = await this.api('jobs'); } catch (e) { return; }
+    if (!jobs.length) return;
+    box.innerHTML = '';
+    for (const j of jobs) {
+      const stages = {};
+      for (const a of j.agents || []) (stages[a.stage || 1] = stages[a.stage || 1] || []).push(a);
+      box.append(h('div', { class: 'job' }, h('b', {}, j.title || j.id), ' ', h('span', { class: 'st-' + j.status }, j.status),
+        h('div', { class: 'stages' }, Object.entries(stages).map(([s, list]) => h('div', { class: 'stagebox' }, `Stage ${s}: `,
+          list.map((a) => h('span', { class: 'st-' + a.status }, ` ${a.role || a.name} (${a.status})`)))))));
+    }
+  },
+
+  // ---------------------------------------------------------------- Craft engine: the 18 Craft apps as the Studio's skeleton
+  async craftApps() { if (!this._craft) this._craft = this.api('craft_summary').catch(() => []); return this._craft; },
+  async craftAppsMenu(anchor) {
+    const apps = await this.craftApps(), ed = this.focusEditor || this.primary, file = (this.lastFile || {})[ed];
+    const mine = apps.filter((a) => a.editor === ed), rest = apps.filter((a) => a.editor !== ed);
+    const items = [{ label: mine.length ? `For ${EDITOR_NAMES[ed] || 'this editor'}${file ? ' · ' + baseName(file) : ''}` : 'Craft apps' }];
+    for (const a of mine) { if (file) items.push({ label: `Open ${baseName(file)} in ${a.name}`, on: () => this.run('Opening ' + a.name, () => this.api('craft_open', a.id, file)).then(() => this.toast(`${a.name} is opening; save into the project folder and it appears on the shelf`)) });
+      items.push({ label: `Open ${a.name}`, on: () => this.run('Opening ' + a.name, () => this.api('craft_open', a.id, null)) }); }
+    items.push({ label: 'All Craft apps' }); for (const a of rest) items.push({ label: `${a.name} · ${a.about}`, on: () => this.run('Opening ' + a.name, () => this.api('craft_open', a.id, null)) });
+    const r = anchor.getBoundingClientRect(); this.menu(r.left - 120, r.bottom + 4, items);
+  },
+  async craftPalette() {   // search every Craft command, then run it on a file through that app's engine
+    const apps = await this.craftApps(), ed = this.focusEditor || this.primary;
+    const appSel = h('select', { 'aria-label': 'Which app' }, h('option', { value: '' }, `All apps (${apps.reduce((s, a) => s + a.commands, 0).toLocaleString()} commands)`),
+      apps.filter((a) => a.commands).map((a) => h('option', { value: a.id, selected: a.editor === ed && apps.filter((x) => x.editor === ed)[0] === a }, `${a.name} (${a.commands})`)));
+    const q = h('input', { placeholder: 'Search commands, e.g. "gaussian blur", "page number", "sort"', 'aria-label': 'Search commands', style: { flex: 1 } });
+    const list = h('div', { class: 'list', style: { maxHeight: '44vh', overflowY: 'auto', minWidth: '560px' } }), note = h('div', { class: 'hint' }, 'Type to search. Pick a command to run it on a file.');
+    let tmo; const find = () => { clearTimeout(tmo); tmo = setTimeout(async () => {
+      if (!q.value.trim()) { list.innerHTML = ''; return; }
+      const hits = await this.api('craft_search', q.value, appSel.value ? [appSel.value] : null, 80).catch(() => []); list.innerHTML = '';
+      note.textContent = hits.length ? `${hits.length} commands` : 'No command matched';
+      for (const c of hits) list.append(h('button', { class: 'tool-item', type: 'button', onclick: () => { $('#modal').hidden = true; this.craftRun(c); } },
+        h('i', {}, '⌘'), h('span', {}, h('b', {}, c.title || c.id), h('small', {}, `${c.app_name} · ${c.id}${c.group ? ' · ' + c.group : ''}`)))); }, 160); };
+    q.oninput = find; appSel.onchange = find;
+    setTimeout(() => q.focus(), 60);
+    await this.modal('Craft commands', h('div', { class: 'list', style: { gap: '8px' } }, h('div', { class: 'row' }, q, appSel), note, list), [['Close', null]]);
+  },
+  async craftRun(c) {
+    const app = (await this.craftApps()).find((a) => a.id === c.app) || { opens: [] }, ed = this.focusEditor || this.primary;
+    const cur = (this.lastFile || {})[ed], fits = (p) => !app.opens.length || app.opens.includes('.' + extOf(p));
+    const candidates = this.shelf.filter((a) => fits(a.path)).slice(0, 200);
+    const v = await this.ask(`${c.title || c.id} · ${c.app_name}`, [
+      { key: 'file', label: 'Run it on', value: cur && fits(cur) ? cur : (candidates[0] || {}).path || '', options: [{ value: '', label: '(no file: start empty)' }, ...candidates.map((a) => ({ value: a.path, label: a.rel }))] },
+      { key: 'params', label: 'Settings (JSON, optional), e.g. {"radius": 8}', type: 'textarea', value: '{}' },
+      { key: 'name', label: 'Save the result as', value: (cur ? stem(cur) : 'result') + '-' + c.id.split('.').pop() + '.' + (cur && fits(cur) ? extOf(cur) : (app.opens[0] || '.png').slice(1)) }]);
+    if (!v) return;
+    let params = {}; try { params = JSON.parse(v.params || '{}'); } catch (e) { return this.toast('Settings must be JSON, like {"radius": 8}', true); }
+    try {
+      const r = await this.run(`${c.app_name}: ${c.title || c.id}`, () => this.api('craft_run', c.app, v.file, c.id, params, v.name));
+      this._bust = Date.now(); await this.refreshShelf(true);
+      if (r.ok) { this.toast(`${c.app_name} ran ${c.id} → ${baseName(r.path)}`); const edFor = this.editorFor(r.path); if (edFor) this.open(r.path, edFor); }
+      else this.toast(`${c.app_name} ran the command, but did not save a file`, true);
+    } catch (e) {
+      const m = String(e.message || e), miss = m.match(/missing argument (\w+)/);
+      if (miss) this.toast(`This command needs the setting "${miss[1]}". Run it again and add it, e.g. {"${miss[1]}": …}`, true);
+    }
+  },
+
+  // ---------------------------------------------------------------- menus & dialogs
+  menu(x, y, items) {
+    const m = $('#menu'); m.innerHTML = '';
+    for (const it of items) m.append(it.on ? h('button', { role: 'menuitem', onclick: () => { m.hidden = true; it.on(); } }, it.label) : h('div', { class: 'lbl' }, it.label));
+    m.hidden = false; m.setAttribute('role', 'menu');
+    m.onkeydown = (e) => { const b = $$('button', m), i = b.indexOf(document.activeElement); if (e.key === 'Escape') m.hidden = true; if (e.key === 'ArrowDown') { e.preventDefault(); (b[i + 1] || b[0]).focus(); } if (e.key === 'ArrowUp') { e.preventDefault(); (b[i - 1] || b[b.length - 1]).focus(); } };
+    setTimeout(() => { const f = $('button', m); if (f) f.focus(); }, 0);
+    const r = m.getBoundingClientRect();
+    m.style.left = clamp(x, 4, innerWidth - r.width - 4) + 'px'; m.style.top = clamp(y, 4, innerHeight - r.height - 4) + 'px';
+  },
+  modal(title, body, actions = [['Cancel', null], ['OK', true]]) {
+    return new Promise((resolve) => {
+      const md = $('#modal'), box = $('.modal-box', md); box.innerHTML = ''; const back = document.activeElement;
+      box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', title);
+      const close = (v) => { md.hidden = true; if (back && back.focus) back.focus(); resolve(v); };
+      box.append(h('h3', {}, title), body, h('div', { class: 'actions' }, actions.map(([l, v], i) =>
+        h('button', { class: i === actions.length - 1 ? 'primary' : '', onclick: () => close(typeof v === 'function' ? v() : v) }, l))));
+      md.hidden = false;
+      md.onkeydown = (e) => { if (e.key === 'Escape') close(null); if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { const last = actions[actions.length - 1][1]; close(typeof last === 'function' ? last() : last); } };
+      setTimeout(() => { const f = $('input,select,textarea', box); f && (f.focus(), f.select && f.select()); }, 30);
+    });
+  },
+  async ask(title, fields) {
+    const body = h('div', { class: 'list', style: { gap: '8px' } });
+    for (const f of fields) {
+      let inp;
+      if (f.options) inp = h('select', {}, f.options.map((o) => h('option', { value: o.value ?? o, selected: (o.value ?? o) == f.value }, o.label ?? o)));
+      else if (f.type === 'textarea') inp = h('textarea', { rows: 4 }, f.value || '');
+      else inp = h('input', { type: f.type || 'text', value: f.value ?? '' });
+      inp.dataset.key = f.key;
+      body.append(h('label', { style: { display: 'flex', flexDirection: 'column', gap: '3px' } }, f.label, inp));
+    }
+    const ok = await this.modal(title, body);
+    if (!ok) return null;
+    const out = {};
+    for (const el of $$('[data-key]', body)) out[el.dataset.key] = el.type === 'number' ? Number(el.value) : el.value;
+    return out;
+  },
+  pickFromShelf(kinds, title = 'Choose a file') {
+    const items = this.shelf.filter((a) => !kinds || kinds.includes(a.kind) || kinds.includes(extOf(a.name)));
+    const body = h('div', { id: 'pickGrid', style: { display: 'grid', gridTemplateColumns: 'repeat(4, 130px)', gap: '8px' } });
+    if (!items.length) body.append(h('div', { class: 'hint' }, 'No matching files in this project. Use ＋ on the shelf to add some.'));
+    return new Promise((resolve) => {
+      for (const a of items) { const c = this.card(a); c.onclick = () => { $('#modal').hidden = true; resolve(a.path); }; body.append(c); }
+      this.modal(title, body, [['Cancel', null]]).then(() => resolve(null));
+    });
+  },
+};
+
+// small UI builders shared by editors
+const UI = {
+  btn: (label, on, title, cls = '') => h('button', { type: 'button', onclick: on, title: title || label, 'aria-label': title || label, class: cls }, label),
+  sep: () => h('div', { class: 'sep' }),
+  range(label, min, max, step, value, on) {
+    const out = h('span', { class: 'hint', style: { width: '34px', textAlign: 'right' } }, String(value));
+    const r = h('input', { type: 'range', min, max, step, value, oninput: (e) => { out.textContent = e.target.value; on(Number(e.target.value), false); }, onchange: (e) => on(Number(e.target.value), true), 'aria-label': label });
+    return h('div', { class: 'row' }, h('label', {}, label), r, out);
+  },
+  num(label, value, on, step = 1) { return h('label', {}, label, h('input', { type: 'number', value: Math.round(value * 100) / 100, step, onchange: (e) => on(Number(e.target.value)) })); },
+  color(label, value, on) { return h('div', { class: 'row' }, h('label', {}, label), h('input', { type: 'color', value: toHex(value), 'aria-label': label, oninput: (e) => on(e.target.value) })); },
+  select(label, value, options, on) { return h('div', { class: 'row' }, h('label', {}, label), h('select', { 'aria-label': label, onchange: (e) => on(e.target.value) }, options.map((o) => h('option', { value: o.value ?? o, selected: (o.value ?? o) == value }, o.label ?? o)))); },
+  text(label, value, on, area = false) { return h('div', { class: 'list' }, h('label', {}, label), h(area ? 'textarea' : 'input', { rows: 3, value, 'aria-label': label, oninput: (e) => on(e.target.value) }, area ? value : null)); },
+};
+function toHex(c) {
+  if (!c) return '#000000';
+  if (/^#[0-9a-f]{6}$/i.test(c)) return c;
+  if (/^#[0-9a-f]{3}$/i.test(c)) return '#' + c.slice(1).split('').map((x) => x + x).join('');
+  const d = document.createElement('canvas').getContext('2d'); d.fillStyle = c; return /^#/.test(d.fillStyle) ? d.fillStyle : '#000000';
+}
+const FONTS = ['Segoe UI', 'Arial', 'Georgia', 'Verdana', 'Times New Roman', 'Consolas', 'Impact', 'Bahnschrift'];

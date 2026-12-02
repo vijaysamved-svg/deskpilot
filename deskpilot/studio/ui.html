@@ -1,0 +1,138 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>DeskPilot Studio</title>
+<style>
+:root{--bg:#0f1115;--panel:#161922;--line:#232838;--text:#e7e9ee;--dim:#8a91a5;--accent:#d97757;--ok:#22c55e;--run:#3b82f6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13px "Segoe UI",system-ui,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{padding:12px 14px 8px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.brand .logo{width:22px;height:22px;border-radius:6px;background:var(--accent);display:grid;place-items:center;font-size:12px;color:#fff}
+.proj{display:flex;gap:6px;margin-top:9px}
+select,input{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font:inherit;outline:none}
+select{flex:1}input{width:100%}
+button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px 9px;font:inherit;cursor:pointer}
+button:hover{border-color:#3a4157;background:#1c2030}button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.scroll{flex:1;overflow:auto;padding:8px 10px 12px}
+.sect{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:12px 4px 6px;display:flex;justify-content:space-between;align-items:center}
+.job{margin-bottom:6px}.job>.jh{display:flex;align-items:center;justify-content:space-between;padding:5px 6px;border-radius:7px;cursor:pointer;color:#c8ccd8;font-weight:600}
+.job>.jh:hover{background:var(--panel)}.job .count{color:var(--dim);font-weight:400;font-size:11px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:2px 2px 6px}
+.tool{display:flex;align-items:center;gap:7px;padding:6px 7px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;position:relative;min-width:0}
+.tool:hover{border-color:#3a4157}.tool.off{opacity:.45}
+.badge{width:22px;height:22px;flex:none;border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:11px;color:#fff}
+.tname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.dot{position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.tool.off .dot{background:transparent;border:1px solid var(--dim)}
+.tool.run .dot{background:var(--run);box-shadow:0 0 0 3px rgba(59,130,246,.25)}
+.tool .ai{position:absolute;bottom:3px;right:6px;font-size:9px;color:var(--accent)}
+.layout{display:flex;gap:5px;padding:8px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);align-items:center}
+.layout span{color:var(--dim);font-size:11px;margin-right:2px}.layout button{flex:1;padding:6px 0}
+.tabs{display:flex;gap:4px;padding:8px 10px 0}.tabs button{flex:1}.tabs button.on{border-color:var(--accent);color:#fff}
+.pane{height:38vh;overflow:auto;padding:8px 10px 12px;border-top:1px solid var(--line)}
+.shelfbar{display:flex;gap:5px;margin-bottom:8px}.shelfbar button{flex:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:9px;overflow:hidden;cursor:pointer}
+.card:hover{border-color:var(--accent)}.thumb{height:78px;background:#0b0d12 center/cover no-repeat;display:grid;place-items:center;color:var(--dim);font-size:11px;text-transform:uppercase}
+.meta{padding:5px 7px}.meta .n{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meta .k{font-size:10px;color:var(--dim)}
+.empty{color:var(--dim);text-align:center;padding:22px 8px;line-height:1.5}
+.menu{position:fixed;background:#1b1f2b;border:1px solid #2e3446;border-radius:9px;padding:5px;min-width:210px;box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:9}
+.menu .h{color:var(--dim);font-size:11px;padding:4px 8px}.menu .i{padding:6px 8px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+.menu .i:hover{background:#262c3d}.menu .i small{color:var(--dim)}
+.job2{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px;margin-bottom:8px}
+.job2 .t{display:flex;justify-content:space-between;font-weight:600;margin-bottom:6px}.st{font-size:11px;color:var(--dim)}
+.stage{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;margin:6px 0 4px}
+.ag{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;background:#11141c;margin-bottom:3px;font-size:12px}
+.ag i{width:8px;height:8px;border-radius:50%;flex:none}.ag .p{margin-left:auto;color:var(--dim);font-size:11px}
+.toast{position:fixed;left:10px;right:10px;bottom:10px;background:#1f2433;border:1px solid #2e3446;border-radius:9px;padding:9px 11px;opacity:0;transition:.25s;pointer-events:none}
+.toast.show{opacity:1}
+</style></head>
+<body>
+<header>
+  <div class="brand"><div class="logo">✦</div>DeskPilot Studio</div>
+  <div class="proj"><select id="proj"></select><button id="newp" title="New project">＋</button></div>
+</header>
+<div class="layout"><span>Side by side</span>
+  <button data-m="1">1</button><button data-m="2">2</button><button data-m="3">3</button><button data-m="4">4</button><button data-m="auto">Auto</button></div>
+<div class="scroll"><input id="q" placeholder="Search tools…  (photo, video, pdf, excel…)"><div id="dock"></div></div>
+<div class="tabs"><button id="tShelf" class="on">Asset shelf</button><button id="tAgents">Agents</button></div>
+<div class="pane" id="pShelf">
+  <div class="shelfbar"><button class="primary" id="add">Add files</button><button id="folder">Open folder</button></div>
+  <div class="grid" id="grid"></div>
+</div>
+<div class="pane" id="pAgents" style="display:none"></div>
+<div class="toast" id="toast"></div>
+<script>
+const V={ArtCraft:"#d97757",Adobe:"#e5484d",Affinity:"#7c5cff",Blackmagic:"#0ea5e9",Microsoft:"#3b82f6"};
+let TOOLS=[],RUN=[],SIG="",thumbs={};
+const $=s=>document.querySelector(s);
+const api=()=>window.pywebview.api;
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
+function initials(n){return n.replace(/Craft$/,"").replace(/[^A-Za-z ]/g,"").split(" ").filter(Boolean).map(w=>w[0]).join("").slice(0,2).toUpperCase()||n[0]}
+function renderDock(){
+  const q=$("#q").value.trim().toLowerCase();const d=$("#dock");d.innerHTML="";
+  for(const j of TOOLS){
+    const items=j.tools.filter(t=>!q||t.name.toLowerCase().includes(q)||j.label.toLowerCase().includes(q)||t.opens.some(e=>e===q));
+    if(!items.length)continue;
+    const inst=items.filter(t=>t.installed).length;
+    const box=document.createElement("div");box.className="job";
+    box.innerHTML=`<div class="jh">${j.label}<span class="count">${inst}/${items.length}</span></div><div class="tools"></div>`;
+    const g=box.querySelector(".tools");
+    for(const t of items){
+      const el=document.createElement("div");
+      el.className="tool"+(t.installed?"":" off")+(RUN.includes(t.id)?" run":"");
+      el.title=t.installed?`${t.name} (${t.vendor})${t.note?" — "+t.note:""}\nClick to open`:`${t.name} is not installed — click for the official page`;
+      el.innerHTML=`<div class="badge" style="background:${V[t.vendor]||"#555"}">${initials(t.name)}</div><div class="tname">${t.name}</div><div class="dot"></div>${t.drive==="mcp"?'<div class="ai">AI</div>':""}`;
+      el.onclick=async()=>{if(!t.installed){await api().get_url(t.url);toast("Opening the official "+t.name+" page");return}
+        const r=await api().launch(t.id);toast(r.message)};
+      g.appendChild(el)}
+    box.querySelector(".jh").onclick=()=>g.style.display=g.style.display==="none"?"grid":"none";
+    d.appendChild(box)}
+}
+async function loadState(){const s=await api().state();const p=$("#proj");p.innerHTML=s.projects.map(n=>`<option ${n===s.project?"selected":""}>${n}</option>`).join("")}
+async function loadShelf(force){
+  const sig=await api().signature();if(!force&&sig===SIG)return;SIG=sig;
+  const items=await api().shelf();const g=$("#grid");
+  if(!items.length){g.innerHTML='<div class="empty" style="grid-column:1/3">No files yet.<br>Export from any tool into this project\'s folder,<br>or click <b>Add files</b>. Agents put their results here too.</div>';return}
+  g.innerHTML="";
+  for(const a of items.slice(0,60)){
+    const c=document.createElement("div");c.className="card";
+    c.innerHTML=`<div class="thumb">${a.kind}</div><div class="meta"><div class="n" title="${a.rel}">${a.name}</div><div class="k">${a.kind} · ${(a.size/1024).toFixed(0)} KB</div></div>`;
+    c.onclick=e=>openIn(a,e);g.appendChild(c);
+    const th=c.querySelector(".thumb");
+    if(thumbs[a.path+a.mtime]){th.style.backgroundImage=`url(${thumbs[a.path+a.mtime]})`;th.textContent=""}
+    else if(["image","video","pdf"].includes(a.kind)) api().thumb(a.path).then(u=>{if(u){thumbs[a.path+a.mtime]=u;th.style.backgroundImage=`url(${u})`;th.textContent=""}});
+  }
+}
+async function openIn(a,e){
+  document.querySelectorAll(".menu").forEach(m=>m.remove());
+  const list=await api().open_in(a.path);const m=document.createElement("div");m.className="menu";
+  m.innerHTML=`<div class="h">Open “${a.name}” in…</div>`+(list.length?"":'<div class="h">No tool for this file type</div>');
+  for(const t of list.slice(0,9)){const i=document.createElement("div");i.className="i";
+    i.innerHTML=`<span>${t.name}</span><small>${t.installed?(t.drive==="mcp"?"AI-ready":t.vendor):"get it"}</small>`;
+    i.onclick=async()=>{m.remove();if(!t.installed){await api().get_url(t.url);return}const r=await api().launch(t.id,a.path);toast(r.message)};m.appendChild(i)}
+  document.body.appendChild(m);const y=Math.min(e.clientY,innerHeight-m.offsetHeight-10);m.style.left=Math.min(e.clientX,innerWidth-230)+"px";m.style.top=y+"px";
+  setTimeout(()=>document.addEventListener("click",()=>m.remove(),{once:true}),10)}
+const COL={done:"#22c55e",running:"#3b82f6",waiting:"#8a91a5",failed:"#ef4444",cancelled:"#8a91a5"};
+async function loadJobs(){
+  const js=await api().jobs();const p=$("#pAgents");
+  if(!js.length){p.innerHTML='<div class="empty">No agent jobs yet.<br>Ask your AI, e.g. “make a motion graphic for our LiDAR sensor”:<br>maker agents create the elements, editor agents assemble them, and you watch them here.</div>';return}
+  p.innerHTML=js.map(j=>{const groups={};for(const a of j.agents){const k=a.stage??0;(groups[k]=groups[k]||[]).push(a)}
+    const lanes=Object.keys(groups).sort((x,y)=>x-y).map(k=>{const role=groups[k].find(a=>a.role)?.role;
+      return `<div class="stage">${k==0?"agents":"stage "+k}${role?" · "+role+"s":""}</div>`+groups[k].map(a=>`<div class="ag"><i style="background:${COL[a.state]||"#666"}"></i>${a.name}<span class="p">${a.step}/${a.steps} · ${a.state}</span></div>`).join("")}).join("");
+    return `<div class="job2"><div class="t"><span>${j.title}</span><span class="st">${j.state}</span></div>${lanes}</div>`}).join("")}
+async function tick(){try{RUN=await api().running();renderDock();await loadShelf(false);if($("#pAgents").style.display!=="none")await loadJobs()}catch(e){}}
+let started=false;
+async function start(){if(started)return;started=true;
+  TOOLS=await api().tools();RUN=await api().running();renderDock();await loadState();await loadShelf(true);
+  $("#q").oninput=renderDock;
+  $("#proj").onchange=async e=>{await api().set_project(e.target.value);SIG="";await loadShelf(true)};
+  $("#newp").onclick=async()=>{const n=prompt("New project name");if(n){await api().set_project(n);await loadState();SIG="";await loadShelf(true)}};
+  document.querySelectorAll(".layout button").forEach(b=>b.onclick=async()=>{const r=await api().layout(b.dataset.m);toast(r.message)});
+  $("#add").onclick=async()=>{const r=await api().add_files();if(r.length)toast(`Added ${r.length} file(s)`);SIG="";await loadShelf(true)};
+  $("#folder").onclick=()=>api().open_folder();
+  $("#tShelf").onclick=()=>{$("#tShelf").classList.add("on");$("#tAgents").classList.remove("on");$("#pShelf").style.display="";$("#pAgents").style.display="none"};
+  $("#tAgents").onclick=async()=>{$("#tAgents").classList.add("on");$("#tShelf").classList.remove("on");$("#pAgents").style.display="";$("#pShelf").style.display="none";await loadJobs()};
+  setInterval(tick,2500);
+}
+window.addEventListener("pywebviewready",start);
+(function wait(){if(window.pywebview&&window.pywebview.api&&window.pywebview.api.tools)start();else if(!started)setTimeout(wait,200)})();
+</script></body></html>

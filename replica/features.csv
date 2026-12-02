@@ -1,0 +1,28 @@
+feature,area,priority,original,clone,notes
+Dock of all editing tools grouped by job,S01,must,"Adobe CC app / Resolve page bar",no,auto-detects installed apps
+Detect ArtCraft Adobe Affinity Blackmagic Windows apps,S01,must,-,no,registry + known paths
+Not-installed tools link to official download,S01,should,-,no,never third-party downloads
+Search tools,S01,could,Adobe CC search,no,
+Open a tool from the dock,S01,must,-,no,
+Side-by-side layouts 1/2/3/4,S02,must,Resolve dual screen / Windows snap,no,tiles real windows next to the dock
+Project asset shelf with thumbnails,S03,must,"CC Libraries / Resolve media pool",no,folder per project
+Open-in menu by file type,S04,must,"Edit in Photoshop / Send to Premiere",no,
+Drag files into the shelf,S03,should,CC Libraries,no,
+Shelf updates live when a tool exports,S03,must,Dynamic Link,no,
+Agents panel with stage lanes,S05,must,-,no,DeskPilot tasks
+Staged agents (makers -> editors),F03,must,-,no,run_auto stages
+AI can drive the Studio (MCP tools),F03,must,-,no,studio_* tools in DeskPilot
+Projects: create and switch,S06,should,-,no,
+Photo edit,job,must,Photoshop / Affinity Photo,no,PhotoCraft (MCP) + Paint
+Vector illustration,job,must,Illustrator / Affinity Designer,no,VectorCraft (MCP)
+Poster and layout,job,must,InDesign / Affinity Publisher,no,DesignCraft (MCP)
+Video edit,job,must,Premiere / Resolve,no,FilmCraft (MCP) + Clipchamp
+Motion graphics,job,must,After Effects / Fusion,no,EffectCraft (MCP)
+Audio,job,should,Audition / Fairlight,no,SoundCraft (MCP)
+PDF,job,must,Acrobat,no,PdfCraft (MCP)
+Word documents,job,must,Word,no,WordCraft (MCP)
+Spreadsheets,job,must,Excel,no,GridCraft (MCP)
+Slides,job,should,PowerPoint,no,DeckCraft (MCP)
+3D and CAD,job,could,-,no,SolidCraft / CADCraft (MCP)
+Embed Adobe/Affinity/Resolve windows inside the dashboard,skip,skip,-,skip,no supported API; side by side instead
+Copy pro suites' code or assets,skip,skip,-,skip,clean room only

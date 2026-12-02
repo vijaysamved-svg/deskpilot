@@ -1,0 +1,358 @@
+"""DeskPilot Studio editors window: photo, design, video, motion, audio, PDF, docs and sheets in one app.
+Run: deskpilot-editors  (add --debug for developer tools)"""
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
+import traceback
+
+from . import core, engine as E
+
+OPEN_REQ = pathlib.Path.home() / ".deskpilot" / "suite-open.json"
+
+
+def _safe(fn):
+    def wrap(self, *a, **k):
+        try:
+            return fn(self, *a, **k)
+        except Exception as e:  # noqa: BLE001 - the page shows the message
+            traceback.print_exc()
+            return {"error": f"{type(e).__name__}: {e}"}
+    wrap.__name__ = fn.__name__
+    return wrap
+
+
+class Api:
+    def __init__(self):
+        self.project = (core.projects() or ["My Project"])[0]
+        self._window = None
+        self._seen = None
+        try:
+            r = json.loads(OPEN_REQ.read_text(encoding="utf-8"))
+            if r.get("handled") or time.time() - float(r.get("ts", 0)) > 90:   # old or already taken
+                self._seen = r.get("id")
+        except (OSError, ValueError):
+            pass
+
+    # project + shelf
+    @_safe
+    def state(self):
+        E.start_server()
+        return {"project": self.project, "projects": core.projects() or [self.project],
+                "folder": str(core.project_dir(self.project)),
+                "media_base": f"http://127.0.0.1:{E._server['port']}/m/{E._server['token']}/"}
+
+    @_safe
+    def set_project(self, name):
+        self.project = name or "My Project"
+        core.project_dir(self.project)
+        return self.state()
+
+    @_safe
+    def shelf(self):
+        return [a for a in core.shelf(self.project) if not a["name"].endswith(".tmp")]
+
+    @_safe
+    def signature(self):
+        return core.shelf_signature(self.project)
+
+    def thumb(self, path):
+        try:
+            return core.thumbnail(path)
+        except Exception:  # noqa: BLE001
+            return None
+
+    @_safe
+    def add_files(self):
+        import webview
+        if self._window is None:
+            return {"error": "Add files from the desktop window (or copy them into the project folder)"}
+        picked = self._window.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=True) or []
+        return core.add_files(list(picked), self.project)
+
+    @_safe
+    def open_folder(self):
+        os.startfile(str(core.project_dir(self.project)))
+        return True
+
+    @_safe
+    def reveal(self, path):
+        subprocess.Popen(["explorer.exe", "/select,", str(path)], stdin=subprocess.DEVNULL)
+        return True
+
+    @_safe
+    def open_external(self, path):
+        os.startfile(str(path))
+        return True
+
+    @_safe
+    def jobs(self):
+        return core.jobs(4)
+
+    def save_selftest(self, report):
+        """The in-window self-test writes its report here: ~/.deskpilot/selftest.json."""
+        (OPEN_REQ.parent / "selftest.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+        return True
+
+    def log_error(self, message):
+        """Page errors land in ~/.deskpilot/editors-errors.log (kept small)."""
+        log = OPEN_REQ.parent / "editors-errors.log"
+        try:
+            if log.exists() and log.stat().st_size > 200_000:
+                log.write_text("", encoding="utf-8")
+            with open(log, "a", encoding="utf-8") as f:
+                f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {str(message)[:2000]}\n")
+        except OSError:
+            pass
+        return True
+
+    @_safe
+    def pending_open(self):
+        try:
+            r = json.loads(OPEN_REQ.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        if r.get("id") == self._seen or r.get("handled"):
+            return None
+        self._seen = r.get("id")
+        r2 = dict(r, handled=True)                      # one window takes it; others (and restarts) ignore it
+        try:
+            OPEN_REQ.write_text(json.dumps(r2), encoding="utf-8")
+        except OSError:
+            pass
+        return r
+
+    # files
+    @_safe
+    def open(self, path):
+        return E.read_any(path)
+
+    @_safe
+    def save_text(self, text, name):
+        return E.save_text(text, name, self.project)
+
+    @_safe
+    def save_json(self, data, name):
+        return E.save_text(json.dumps(data, indent=1), name, self.project)
+
+    @_safe
+    def save_data(self, url, name):
+        return E.save_data(url, name, self.project)
+
+    @_safe
+    def save_pages_pdf(self, urls, name):
+        return E.save_pages_pdf(urls, name, self.project)
+
+    @_safe
+    def path_in_project(self, name):
+        return str(E.resolve(name, self.project))
+
+    # video / motion / audio
+    @_safe
+    def render_video(self, spec, name):
+        return E.render_video(spec, name, self.project)
+
+    @_safe
+    def auto_captions(self, spec, language="auto", include_audio=False):
+        return E.auto_captions(spec, self.project, language, bool(include_audio))
+
+    @_safe
+    def write_srt(self, captions, name):
+        return E.write_srt(captions, name, self.project)
+
+    @_safe
+    def render_motion(self, spec, name):
+        return E.render_motion(spec, name, self.project)
+
+    def motion_preview(self, spec, t, width=960):
+        try:
+            return E.motion_preview(spec, float(t), self.project, int(width))
+        except Exception as e:  # noqa: BLE001
+            return {"error": str(e)}
+
+    @_safe
+    def render_audio(self, spec, name):
+        return E.render_audio(spec, name, self.project)
+
+    @_safe
+    def waveform(self, path, points=1200):
+        return E.waveform(path, int(points))
+
+    @_safe
+    def tone(self, name, seconds, kind):
+        return E.tone(name, self.project, float(seconds), kind)
+
+    @_safe
+    def probe(self, path):
+        return E.probe(path)
+
+    # photo (server-side helpers for things the canvas can't do well)
+    @_safe
+    def photo_edit(self, src, ops, name):
+        return E.photo_edit(src, ops, name, self.project)
+
+    # pdf
+    @_safe
+    def pdf_page(self, path, page, dpi=72):
+        return E.pdf_page_image(path, int(page), int(dpi))
+
+    @_safe
+    def pdf_build(self, pages, name, annotations=None, fields=None):
+        return E.pdf_build(pages, name, self.project, annotations, fields)
+
+    @_safe
+    def frames_begin(self):
+        return E.frames_begin()
+
+    @_safe
+    def frames_add(self, job, url):
+        return E.frames_add(job, url)
+
+    @_safe
+    def frames_finish(self, job, name, fps=24):
+        return E.frames_finish(job, name, self.project, int(fps))
+
+    @_safe
+    def raw_preview(self, path, settings, width=900):
+        return E.raw_preview(path, settings, int(width))
+
+    @_safe
+    def raw_export(self, path, settings, name):
+        return E.raw_export(path, settings, name, self.project)
+
+    @_safe
+    def render_nodes(self, spec, name, node=None):
+        return E.render_nodes(spec, name, self.project, node)
+
+    def nodes_preview(self, spec, t, node=None, width=480):
+        try:
+            return E.nodes_preview(spec, float(t), self.project, node, int(width))
+        except Exception as e:  # noqa: BLE001 - the page shows why (e.g. an input is not connected)
+            return {"error": str(e)}
+
+    @_safe
+    def vector_boolean(self, op, shapes):
+        return E.vector_boolean(op, shapes)
+
+    # Craft engine (the 18 Craft apps' command registries)
+    @_safe
+    def craft_summary(self):
+        from . import craftlink
+        return craftlink.summary()
+
+    @_safe
+    def craft_search(self, query, apps=None, limit=60):
+        from . import craftlink
+        return craftlink.search(query or "", apps or None, int(limit))
+
+    @_safe
+    def craft_run(self, app, path, command, params, name):
+        from . import craftlink
+        return craftlink.run_on_file(app, path or None, command, params or {}, str(E.out_path(name, self.project)))
+
+    @_safe
+    def craft_open(self, app, path=None):
+        from . import craftlink
+        return craftlink.open_live(app, path or None)
+
+    @_safe
+    def pdf_ocr(self, path, name=None):
+        return E.pdf_ocr(path, name, self.project)
+
+    @_safe
+    def pdf_protect(self, path, name, password="", allow_print=True, allow_copy=False, allow_edit=False):
+        return E.pdf_protect(path, name, self.project, password, None, bool(allow_print), bool(allow_copy), bool(allow_edit))
+
+    @_safe
+    def pdf_redact(self, path, boxes, name):
+        return E.pdf_redact(path, boxes, name, self.project)
+
+    @_safe
+    def pdf_export(self, path, fmt, name):
+        return E.pdf_export(path, fmt, name, self.project)
+
+    @_safe
+    def pdf_add_fields(self, path, fields, name):
+        return E.pdf_add_fields(path, fields, name, self.project)
+
+    @_safe
+    def pdf_fields(self, path):
+        return E.pdf_fields(path)
+
+    @_safe
+    def pdf_to_images(self, path, folder):
+        return E.pdf_to_images(path, folder, self.project)
+
+    @_safe
+    def pdf_compress(self, path, name):
+        return E.pdf_compress(path, name, self.project)
+
+    @_safe
+    def pdf_text(self, path):
+        return E.pdf_text(path)
+
+    # docs / sheets
+    @_safe
+    def docx_save(self, html, name):
+        if name.lower().endswith((".html", ".htm")):
+            return E.save_text(f"<!doctype html><meta charset='utf-8'><body>{html}</body>", name, self.project)
+        if name.lower().endswith((".txt", ".md")):
+            import re
+            import html as hm
+            txt = re.sub(r"<(br|/p|/h\d|/li|/tr)[^>]*>", "\n", html)
+            return E.save_text(hm.unescape(re.sub(r"<[^>]+>", "", txt)), name, self.project)
+        return E.html_to_docx(html, name, self.project)
+
+    @_safe
+    def xlsx_save(self, data, name):
+        return E.xlsx_write(data, name, self.project)
+
+
+def serve_browser() -> None:
+    """Developer mode: the same editors in any local browser tab (token-protected, 127.0.0.1 only)."""
+    import time
+    api = Api()
+
+    def call(name, args):
+        if name.startswith("_") or not hasattr(api, name):
+            return {"error": f"no such call: {name}"}
+        return getattr(api, name)(*args)
+
+    E._server["api"] = call
+    port = E.start_server()
+    print(f"http://127.0.0.1:{port}/ui/index.html?k={E._server['token']}", flush=True)
+    while True:
+        time.sleep(3600)
+
+
+def main() -> None:
+    if "--browser" in sys.argv:
+        return serve_browser()
+    import webview
+    api = Api()
+    port = E.start_server()
+    l, t, r, b = core.work_area()
+    win = webview.create_window("DeskPilot Studio", url=f"http://127.0.0.1:{port}/ui/index.html", js_api=api,
+                                x=l, y=t, width=r - l, height=b - t, min_size=(900, 600), background_color="#0e1014")
+    api._window = win
+
+    def shown():
+        try:
+            win.restore()
+            win.move(l, t)
+            win.resize(r - l, b - t)
+        except Exception:  # noqa: BLE001
+            pass
+
+    win.events.shown += shown
+    if len(sys.argv) > 1 and os.path.exists(sys.argv[-1]):
+        E.request_open(sys.argv[-1])
+    webview.start(debug="--debug" in sys.argv, private_mode=False)
+
+
+if __name__ == "__main__":
+    main()
