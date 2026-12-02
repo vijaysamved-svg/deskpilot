@@ -118,6 +118,13 @@ Each Pilot app has its own **public** repository under `vijaysamved-svg` (`pilot
 | Online update check off | yes | yes | yes | yes | yes |
 | Help opens local docs | yes | (no web help) | (no web help) | (no web help) | (no web help) |
 | Internet code compiled in | none | none | none | none (model download feature off) | none |
+| Online plugin store / model downloads | off (install from a file) | none | none | off (feature not built) | none |
+
+All 17 apps follow the same rules. Also switched off: PilotLight's denoise-model download (add the model from a
+file), PilotInspect's referer to its upstream repository. Kept as optional: PilotFrame's and PilotInspect's AI
+assistant and PilotFrame's collaboration, which connect only to a service the user picks with their own key and
+never to the original authors. Web addresses that remain in the code are comments, documentation or test data:
+they never connect.
 
 ## 4. Other open-source parts we use
 
