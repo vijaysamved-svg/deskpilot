@@ -274,7 +274,7 @@ const Studio = {
         h('h1', {}, 'Every editing tool in one place'),
         h('div', { class: 'sub' }, 'Pick a tool, or open any file from the shelf. Files are shared by every tool and by your agents, so a photo you finish here is one click away in the video editor. Shift-click a tool to show it side by side.'),
         h('div', { class: 'tiles' }, tiles.map(([k, i, t, d]) => h('button', { class: 'tile', onclick: (e) => this.show(k, e.shiftKey) }, h('i', {}, i), h('b', {}, t), h('small', {}, d)))),
-        h('section', {}, h('h2', {}, 'Craft engine'), h('div', { class: 'sub', style: { marginBottom: '10px' } }, 'The Studio runs on the open-source Craft apps: their command engines do the heavy work (Ctrl+K searches every command), and each editor can open its file in the full Craft app.'), h('div', { id: 'crafts', class: 'tiles' })),
+        h('section', {}, h('h2', {}, 'Pilot apps'), h('div', { class: 'sub', style: { marginBottom: '10px' } }, 'The Studio runs on the Pilot apps: our own builds of the best open-source engines, working offline. Their command engines do the heavy work (Ctrl+K searches every command), and each editor can open its file in the full Pilot app.'), h('div', { id: 'crafts', class: 'tiles' })),
         h('section', {}, h('h2', {}, 'Recent files'), h('div', { id: 'recent', class: 'tiles' })),
         h('section', {}, h('h2', {}, 'Agent teams'), h('div', { id: 'jobs', class: 'jobs' }, h('div', { class: 'hint' }, 'When you ask your AI for a job, its agents show up here: makers first, then editors, then checkers.')))));
     }
@@ -310,10 +310,10 @@ const Studio = {
   async craftAppsMenu(anchor) {
     const apps = await this.craftApps(), ed = this.focusEditor || this.primary, file = (this.lastFile || {})[ed];
     const mine = apps.filter((a) => a.editor === ed), rest = apps.filter((a) => a.editor !== ed);
-    const items = [{ label: mine.length ? `For ${EDITOR_NAMES[ed] || 'this editor'}${file ? ' · ' + baseName(file) : ''}` : 'Craft apps' }];
+    const items = [{ label: mine.length ? `For ${EDITOR_NAMES[ed] || 'this editor'}${file ? ' · ' + baseName(file) : ''}` : 'Pilot apps' }];
     for (const a of mine) { if (file) items.push({ label: `Open ${baseName(file)} in ${a.name}`, on: () => this.run('Opening ' + a.name, () => this.api('craft_open', a.id, file)).then(() => this.toast(`${a.name} is opening; save into the project folder and it appears on the shelf`)) });
       items.push({ label: `Open ${a.name}`, on: () => this.run('Opening ' + a.name, () => this.api('craft_open', a.id, null)) }); }
-    items.push({ label: 'All Craft apps' }); for (const a of rest) items.push({ label: `${a.name} · ${a.about}`, on: () => this.run('Opening ' + a.name, () => this.api('craft_open', a.id, null)) });
+    items.push({ label: 'All Pilot apps' }); for (const a of rest) items.push({ label: `${a.name} · ${a.about}`, on: () => this.run('Opening ' + a.name, () => this.api('craft_open', a.id, null)) });
     const r = anchor.getBoundingClientRect(); this.menu(r.left - 120, r.bottom + 4, items);
   },
   async craftPalette() {   // search every Craft command, then run it on a file through that app's engine
@@ -330,7 +330,7 @@ const Studio = {
         h('i', {}, '⌘'), h('span', {}, h('b', {}, c.title || c.id), h('small', {}, `${c.app_name} · ${c.id}${c.group ? ' · ' + c.group : ''}`)))); }, 160); };
     q.oninput = find; appSel.onchange = find;
     setTimeout(() => q.focus(), 60);
-    await this.modal('Craft commands', h('div', { class: 'list', style: { gap: '8px' } }, h('div', { class: 'row' }, q, appSel), note, list), [['Close', null]]);
+    await this.modal('Pilot commands', h('div', { class: 'list', style: { gap: '8px' } }, h('div', { class: 'row' }, q, appSel), note, list), [['Close', null]]);
   },
   async craftRun(c) {
     const app = (await this.craftApps()).find((a) => a.id === c.app) || { opens: [] }, ed = this.focusEditor || this.primary;

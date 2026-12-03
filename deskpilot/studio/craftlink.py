@@ -197,6 +197,7 @@ def search(query: str, apps: list[str] | None = None, limit: int = 60) -> list[d
     """Search every installed Craft app's commands (ids and titles)."""
     q = [w for w in query.lower().split() if w]
     hits = []
+    names = {a: name_of(a) for a in installed()}
     for app in apps or list(installed()):
         if app == "craft-anything":
             continue
@@ -205,7 +206,7 @@ def search(query: str, apps: list[str] | None = None, limit: int = 60) -> list[d
                 text = (c["id"] + " " + c.get("title", "") + " " + c.get("group", "")).lower()
                 if all(w in text for w in q):
                     score = sum(3 if w in c["id"].lower() else 1 for w in q) - len(c["id"]) / 200
-                    hits.append({**c, "app": app, "app_name": APPS.get(app, (app,))[0], "score": score})
+                    hits.append({**c, "app": app, "app_name": names[app], "score": score})
         except Exception:  # noqa: BLE001 - one app failing must not hide the others
             continue
     hits.sort(key=lambda h: -h["score"])
@@ -309,22 +310,42 @@ def open_live(app: str, file: str | None = None) -> dict:
     """Open the real Craft app window (with the file) so the user gets its full professional tool set."""
     from . import core
     exe = installed()[app]
-    gui = next((p for p in exe.parent.glob("*.exe") if not p.stem.endswith("-cli") and p.stem.lower().replace(" ", "") in (app.replace("-", ""), APPS.get(app, (app,))[0].lower().replace(" ", ""))), None)
+    exact = exe.parent / (exe.stem.removesuffix("-cli") + ".exe")   # pilotpdf.exe, not pilotpdf-ocr-worker.exe
+    gui = exact if exact.is_file() else next((p for p in exe.parent.glob("*.exe") if not p.stem.endswith("-cli") and p.stem.lower().replace(" ", "") in (app.replace("-", ""), APPS.get(app, (app,))[0].lower().replace(" ", ""))), None)
     gui = gui or next((p for p in exe.parent.glob("*.exe") if not p.stem.endswith("-cli") and "uninst" not in p.stem.lower()), None)
     if not gui:
         raise RuntimeError("the app window program was not found")
     core.popen_free([str(gui)] + ([str(file)] if file else []))
-    return {"ok": True, "app": APPS.get(app, (app,))[0], "file": file}
+    return {"ok": True, "app": name_of(app), "file": file}
+
+
+PILOT_NAMES = {"pilotfx": "PilotFX", "pilotphoto": "PilotPhoto", "pilotvector": "PilotVector", "pilotfilm": "PilotFilm", "pilotpdf": "PilotPDF", "pilotword": "PilotWord", "pilotgrid": "PilotGrid", "pilotdeck": "PilotDeck", "pilotsound": "PilotSound", "pilotdesign": "PilotDesign", "pilotframe": "PilotFrame", "pilotlight": "PilotLight", "pilotanimate": "PilotAnimate", "pilotcad": "PilotCAD", "pilottexture": "PilotTexture", "pilotmaterial": "PilotMaterial", "pilotinspect": "PilotInspect"}
+
+
+def is_pilot(app: str) -> bool:
+    """Whether `app` runs on our own Pilot build (else the installed Craft app)."""
+    from .. import craft
+    exe = installed().get(app)
+    return bool(exe) and exe.stem.removesuffix("-cli") == craft.PILOT.get(app)
+
+
+def name_of(app: str) -> str:
+    """The name people see: ours when our Pilot build runs, else the installed app's own name."""
+    from .. import craft
+    if is_pilot(app):
+        return PILOT_NAMES[craft.PILOT[app]]
+    return APPS.get(app, (app,))[0]
 
 
 def summary() -> list[dict]:
     """Every installed Craft app (MailCraft excluded) with its role in the Studio and command count."""
     out = []
     for app, exe in installed().items():
-        name, editor, about, exts = APPS.get(app, (app, "home", "", ()))
+        _, editor, about, exts = APPS.get(app, (app, "home", "", ()))
+        name = name_of(app)
         try:
             n = len(commands(app)) if app != "craft-anything" else 0
         except Exception:  # noqa: BLE001
             n = 0
-        out.append({"id": app, "name": name, "editor": editor, "about": about, "opens": list(exts), "commands": n, "cli": str(exe)})
+        out.append({"id": app, "name": name, "editor": editor, "about": about, "opens": list(exts), "commands": n, "cli": str(exe), "pilot": is_pilot(app)})
     return out

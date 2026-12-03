@@ -84,8 +84,25 @@ def launch_args(exe: pathlib.Path) -> list[str]:
     return args
 
 
+# Our own builds of the Craft engines (DeskPilot Studio's "Pilot apps"): upstream key -> our app name.
+PILOT = {
+    "effectcraft": "pilotfx", "photocraft": "pilotphoto", "vectorcraft": "pilotvector", "filmcraft": "pilotfilm",
+    "pdfcraft": "pilotpdf", "wordcraft": "pilotword", "gridcraft": "pilotgrid", "deckcraft": "pilotdeck",
+    "soundcraft": "pilotsound", "designcraft": "pilotdesign", "figcraft": "pilotframe", "lightcraft": "pilotlight",
+    "anicraft": "pilotanimate", "cadcraft": "pilotcad", "texturecraft": "pilottexture",
+    "materialcraft": "pilotmaterial", "craft-anything": "pilotinspect",
+}
+
+
+def pilot_engines_dir() -> pathlib.Path:
+    """Where the Pilot apps live: config "pilot_engines_dir", else <DeskPilot>/engines."""
+    return pathlib.Path(_config().get("pilot_engines_dir") or pathlib.Path(__file__).resolve().parents[1] / "engines")
+
+
 def discover() -> dict[str, pathlib.Path]:
-    """Installed Craft apps -> their CLI, keyed by short name ('solidcraft', 'craft-anything', ...)."""
+    """Engines -> their CLI, keyed by upstream short name ('photocraft', 'craft-anything', ...).
+
+    Our Pilot build in the engines folder wins; an installed Craft app is the fallback."""
     roots = [os.environ.get("ProgramFiles", r"C:\Program Files"),
              os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs")]
     found: dict[str, pathlib.Path] = {}
@@ -99,6 +116,12 @@ def discover() -> dict[str, pathlib.Path]:
             # inside the suite folder (C:\Program Files\ArtCraft\WordCraft).
             for cli in [*d.glob("*-cli.exe"), *d.glob("*/*-cli.exe")]:
                 found.setdefault(cli.stem.removesuffix("-cli").lower(), cli)
+    # Our Pilot builds replace the installed apps where we have them.
+    engines = pilot_engines_dir()
+    for upstream, ours in PILOT.items():
+        cli = engines / ours / f"{ours}-cli.exe"
+        if cli.is_file():
+            found[upstream] = cli
     # Apps the user does not want DeskPilot to use (default: MailCraft). Change with "craft_exclude" in config.json.
     for name in _config().get("craft_exclude", ["mailcraft"]):
         found.pop(str(name).lower(), None)
