@@ -282,7 +282,7 @@ const Studio = {
   },
   async renderCrafts() {
     const box = $('#crafts'); if (!box || box.dataset.done) return; const apps = await this.craftApps(); box.innerHTML = ''; box.dataset.done = '1';
-    for (const a of apps) box.append(h('button', { class: 'tile', onclick: () => this.api('craft_open', a.id, null), title: 'Open ' + a.name }, h('b', {}, a.name), h('small', {}, a.about),
+    for (const a of apps) box.append(h('button', { class: 'tile', onclick: () => this.pilotOpen(a), title: 'Open ' + a.name + ' beside the Studio' }, h('b', {}, a.name), h('small', {}, a.about),
       h('small', {}, `${a.commands ? a.commands.toLocaleString() + ' commands · ' : ''}backs ${EDITOR_NAMES[a.editor] || 'Home'}`)));
   },
   renderRecent() {
@@ -307,13 +307,28 @@ const Studio = {
 
   // ---------------------------------------------------------------- Craft engine: the 18 Craft apps as the Studio's skeleton
   async craftApps() { if (!this._craft) this._craft = this.api('craft_summary').catch(() => []); return this._craft; },
+  async pilotOpen(a, file) {   // a Pilot app inside the Studio: memory guard, open, dock beside the Studio
+    this._pilotBusy = this._pilotBusy || new Set();
+    if (this._pilotBusy.has(a.id)) return this.toast(`${a.name} is already opening…`);
+    this._pilotBusy.add(a.id);
+    try { await this._pilotOpen(a, file); } finally { this._pilotBusy.delete(a.id); }
+  },
+  async _pilotOpen(a, file) {
+    const r = await this.run('Opening ' + a.name, () => this.api('pilot_open', a.id, file || null, true));
+    if (!r) return;
+    if (r.ok === false) return this.toast(r.error || `${a.name} could not open`, true);
+    const closed = (r.closed || []).length ? ` To make room, ${r.closed.join(', ')} was closed.` : '';
+    this.toast(r.docked ? `${a.name} is open beside the Studio.${closed} Pilot apps → Back to full Studio when you are done.`
+                        : `${a.name} is opening.${closed}`);
+  },
   async craftAppsMenu(anchor) {
     const apps = await this.craftApps(), ed = this.focusEditor || this.primary, file = (this.lastFile || {})[ed];
     const mine = apps.filter((a) => a.editor === ed), rest = apps.filter((a) => a.editor !== ed);
     const items = [{ label: mine.length ? `For ${EDITOR_NAMES[ed] || 'this editor'}${file ? ' · ' + baseName(file) : ''}` : 'Pilot apps' }];
-    for (const a of mine) { if (file) items.push({ label: `Open ${baseName(file)} in ${a.name}`, on: () => this.run('Opening ' + a.name, () => this.api('craft_open', a.id, file)).then(() => this.toast(`${a.name} is opening; save into the project folder and it appears on the shelf`)) });
-      items.push({ label: `Open ${a.name}`, on: () => this.run('Opening ' + a.name, () => this.api('craft_open', a.id, null)) }); }
-    items.push({ label: 'All Pilot apps' }); for (const a of rest) items.push({ label: `${a.name} · ${a.about}`, on: () => this.run('Opening ' + a.name, () => this.api('craft_open', a.id, null)) });
+    for (const a of mine) { if (file) items.push({ label: `Open ${baseName(file)} in ${a.name}`, on: () => this.pilotOpen(a, file) });
+      items.push({ label: `Open ${a.name}`, on: () => this.pilotOpen(a) }); }
+    items.push({ label: 'Back to full Studio', on: () => this.api('pilot_undock') });
+    items.push({ label: 'All Pilot apps' }); for (const a of rest) items.push({ label: `${a.name} · ${a.about}`, on: () => this.pilotOpen(a) });
     const r = anchor.getBoundingClientRect(); this.menu(r.left - 120, r.bottom + 4, items);
   },
   async craftPalette() {   // search every Craft command, then run it on a file through that app's engine

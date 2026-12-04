@@ -316,7 +316,7 @@ def open_live(app: str, file: str | None = None) -> dict:
     if not gui:
         raise RuntimeError("the app window program was not found")
     core.popen_free([str(gui)] + ([str(file)] if file else []))
-    return {"ok": True, "app": name_of(app), "file": file}
+    return {"ok": True, "app": name_of(app), "file": file, "program": gui.name}
 
 
 PILOT_NAMES = {"pilotfx": "PilotFX", "pilotphoto": "PilotPhoto", "pilotvector": "PilotVector", "pilotfilm": "PilotFilm", "pilotpdf": "PilotPDF", "pilotword": "PilotWord", "pilotgrid": "PilotGrid", "pilotdeck": "PilotDeck", "pilotsound": "PilotSound", "pilotdesign": "PilotDesign", "pilotframe": "PilotFrame", "pilotlight": "PilotLight", "pilotanimate": "PilotAnimate", "pilotcad": "PilotCAD", "pilottexture": "PilotTexture", "pilotmaterial": "PilotMaterial", "pilotinspect": "PilotInspect"}

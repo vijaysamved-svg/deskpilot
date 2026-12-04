@@ -30,6 +30,8 @@ class Api:
     def __init__(self):
         self.project = (core.projects() or ["My Project"])[0]
         self._window = None
+        import threading
+        self._opening = threading.Lock()   # one Pilot app launch at a time
         self._seen = None
         try:
             r = json.loads(OPEN_REQ.read_text(encoding="utf-8"))
@@ -253,6 +255,56 @@ class Api:
     def craft_run(self, app, path, command, params, name):
         from . import craftlink
         return craftlink.run_on_file(app, path or None, command, params or {}, str(E.out_path(name, self.project)))
+
+    # Pilot apps inside the Studio: memory guard, open, dock beside the Studio
+    @_safe
+    def pilot_open(self, app, path=None, dock=True):
+        from . import craftlink, pilotdock
+        from .. import craft
+        exe = craftlink.installed()[app]
+        program = exe.stem.removesuffix("-cli") + ".exe"
+        # Already open: bring it back and dock it, never start a second copy (12 copies at once ran the PC
+        # out of memory). With a file, the app itself receives it (single-instance apps hand it over).
+        existing = pilotdock._windows(pilotdock._pids(program))
+        if existing and not path:
+            hwnd = existing[0][1]
+            pilotdock.note_opened(program)
+            docked = dock and pilotdock.dock(hwnd)
+            return {"ok": True, "app": craftlink.name_of(app), "docked": docked, "free_mb": pilotdock.free_mb(), "closed": [], "window": True, "reused": True}
+        with self._opening:
+            return self._pilot_launch(app, path, dock, program)
+
+    def _pilot_launch(self, app, path, dock, program):
+        from . import craftlink, pilotdock
+        if pilotdock._pids(program) and not path:        # another click started it meanwhile
+            hwnd = pilotdock.wait_window(program, 20)
+            return {"ok": True, "app": craftlink.name_of(app), "docked": bool(hwnd) and dock and pilotdock.dock(hwnd), "free_mb": pilotdock.free_mb(), "closed": [], "window": bool(hwnd), "reused": True}
+        room = pilotdock.make_room(keep=program)
+        if not room["enough"] and not pilotdock._pids(program):
+            return {"ok": False, "app": craftlink.name_of(app), "free_mb": room["free_mb"], "closed": room["closed"],
+                    "error": f"Only {room['free_mb']} MB of memory is free and a Pilot app needs about {pilotdock.NEED_MB} MB. "
+                             "Close other programs (browser tabs, other apps), then try again."}
+        r = craftlink.open_live(app, path or None)
+        program = r.get("program") or program
+        pilotdock.note_opened(program)
+        hwnd = pilotdock.wait_window(program)
+        docked = bool(hwnd) and dock and pilotdock.dock(hwnd)
+        return {**r, "docked": docked, "free_mb": room["free_mb"], "closed": room["closed"], "window": bool(hwnd)}
+
+    @_safe
+    def pilot_undock(self):
+        from . import pilotdock
+        return {"ok": pilotdock.undock()}
+
+    @_safe
+    def pilot_status(self):
+        from . import craftlink, pilotdock
+        progs = []
+        for app, exe in craftlink.installed().items():
+            progs.append((app, exe.stem.removesuffix("-cli") + ".exe"))
+        open_now = set(pilotdock.running([p for _, p in progs]))
+        return {"free_mb": pilotdock.free_mb(), "need_mb": pilotdock.NEED_MB,
+                "open": [{"id": a, "name": craftlink.name_of(a)} for a, p in progs if p.removesuffix(".exe") in open_now]}
 
     @_safe
     def craft_open(self, app, path=None):
