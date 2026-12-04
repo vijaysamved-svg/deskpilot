@@ -71,27 +71,26 @@ We do not use them as they come. Each one goes through the same recipe:
    only when its build and tests pass.
 5. **Connect** it to the Studio, the Ctrl+K palette and the agent teams.
 
-| Our app | Based on | Backs the editor | Status (2 Dec 2026) |
+| Our app | Based on | Backs the editor | Status (4 Dec 2026) |
 |---|---|---|---|
-| PilotFX | EffectCraft | Motion | Rebranded, offline, **built and running** (screenshot taken), tests running |
-| PilotPhoto | PhotoCraft | Photo | Rebranded, offline, building (after 2 fixes) |
-| PilotVector | VectorCraft | Design | Rebranded, offline, building (after 2 fixes) |
-| PilotFilm | FilmCraft | Video | Rebranded, offline, building |
-| PilotPDF | PdfCraft | PDF | Rebranded, offline, building (after 1 fix) |
-| PilotWord | WordCraft | Docs | Rebranded, offline, building |
-| PilotGrid | GridCraft | Sheets | Rebranded, offline, building |
-| PilotDeck | DeckCraft | Design (slides) | Rebranded, offline, building |
-| PilotSound | SoundCraft | Audio | Rebranded, offline, building |
-| PilotDesign | DesignCraft | Design (page layout) | Rebranded, offline, building |
-| PilotFrame | FigCraft | Design (interfaces) | Rebranded, offline, building |
-| PilotLight | LightCraft | Photo (library, RAW) | Rebranded, offline, building |
-| PilotAnimate | AniCraft | Motion (2D animation) | Rebranded, offline, building |
-| PilotCAD | CADCraft | 3D (2D CAD) | Rebranded, offline, building |
-| PilotTexture | TextureCraft | 3D (texture painting) | Rebranded, offline, building |
-| PilotMaterial | MaterialCraft | 3D (materials) | Rebranded, offline; repository waits for GitHub's repo-creation limit |
-| PilotInspect | Craft Anything | Home (inspection) | Rebranded, offline; repository waits for GitHub's repo-creation limit |
-| (not possible) | SolidCraft | 3D CAD | Its source is not public: the installed SolidCraft stays as the backup |
-| (not needed) | MailCraft | | Left out |
+| PilotPhoto | PhotoCraft | Photo | done: all tests pass; Studio uses it |
+| PilotVector | VectorCraft | Design | built, in use; 35 tests to fix |
+| PilotFilm | FilmCraft | Video | done: all tests pass; installed, FilmCraft removed |
+| PilotFX | EffectCraft | Motion | built, in use; 7 GPU/UI tests to fix |
+| PilotPDF | PdfCraft | PDF | built, in use; 5 tests to fix |
+| PilotWord | WordCraft | Docs | built, in use; 1 test to fix |
+| PilotGrid | GridCraft | Sheets | done (Arabic caret: known Windows issue); installed, GridCraft removed |
+| PilotDeck | DeckCraft | Design (slides) | done: all tests pass; installed, DeckCraft removed |
+| PilotSound | SoundCraft | Audio | done: all tests pass; installed, SoundCraft removed |
+| PilotDesign | DesignCraft | Design (page layout) | built, in use; 3 tests to fix |
+| PilotFrame | FigCraft | Design (interfaces) | done: all tests pass; Studio uses it |
+| PilotLight | LightCraft | Photo (library, RAW) | done: all tests pass; installed, LightCraft removed |
+| PilotAnimate | AniCraft | Motion (2D animation) | done: all tests pass |
+| PilotCAD | CADCraft | 3D (2D CAD) | done: all tests pass |
+| PilotTexture | TextureCraft | 3D (texturing) | built; 6 updater tests to fix |
+| PilotMaterial | MaterialCraft | 3D (materials) | done: all tests pass; installed, MaterialCraft removed |
+| PilotInspect | Craft Anything | Home (inspection) | done (4 Linux-only tests skipped on Windows); installed, Craft Anything removed |
+| PilotSolid (possible) | SolidCraft (tangency-labs, Apache-2.0) | 3D CAD | not started: its brand licence also covers the interface icons, which would be redrawn |
 
 Each Pilot app has its own **public** repository under `vijaysamved-svg` (`pilotfx`, `pilotphoto`, `pilotvector`,
 `pilotfilm`, `pilotpdf`, `pilotword`, `pilotgrid`, `pilotdeck`, `pilotsound`, `pilotdesign`, `pilotframe`, `pilotlight`,
@@ -175,3 +174,13 @@ after checking licence, quality and maintenance.
 | `D:\DeskPilot\backups` | Backup of the deleted free-seo-tracker (OpenRank) repository |
 | `D:\DeskPilot Studio` | Projects, test scripts and screenshots |
 | `C:\Users\admin\Desktop\DeskPilot.zip` | The packaged app (1 Dec 2026), also attached to this repository's first release |
+
+## 10. Pilot apps inside the Studio (one tool)
+
+- DeskPilot Studio finds our Pilot builds first (D:\DeskPilot\engines), the installed apps only as a fallback.
+- Opening a Pilot app docks it: the Studio becomes a slim panel on the left, the app fills the rest; Pilot apps
+  menu > Back to full Studio restores it.
+- Memory guard: a Pilot app needs about 700 MB free. Before opening one the Studio asks the other Pilot apps it
+  opened to close (the normal way, so each can ask to save), and refuses with a clear message if there is still
+  not enough. An app that is already open is brought back, never started twice (12 copies at once crashed the PC).
+- Measured: the Studio window opens in 2.9 s and uses about 330 MB (Python 125 MB, web view about 206 MB private).
