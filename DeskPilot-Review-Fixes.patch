@@ -1,0 +1,75 @@
+--- a/deskpilot/server.py
++++ b/deskpilot/server.py
+@@ -1583,6 +1583,20 @@
+     if "--setup" in sys.argv:
+         from . import connect
+         raise SystemExit(connect.main(sys.argv))
++    # Initialize the shared Windows UI Automation client on the server thread
++    # before two agent workers can race to create it or generate COM bindings.
++    from contextlib import redirect_stdout
++
++    try:
++        # Some Windows accessibility diagnostics print to stdout, which stdio MCP
++        # reserves for protocol messages. Restore stdout before starting MCP.
++        with redirect_stdout(sys.stderr):
++            import uiautomation as auto
++            auto.GetRootControl()
++    except Exception as exc:
++        # File and media tools can still serve requests if UI Automation is unavailable.
++        audit("uia_startup_failed", error=f"{type(exc).__name__}: {exc}")
++
+     if "--http" in sys.argv:
+         mcp.settings.host = "127.0.0.1"
+         port = sys.argv[sys.argv.index("--port") + 1] if "--port" in sys.argv else "8765"
+--- a/deskpilot/studio/engine.py
++++ b/deskpilot/studio/engine.py
+@@ -263,22 +263,23 @@
+     joins = []                    # (start, transition, duration) for clip i >= 1
+     prev_dur = None
+     for i, c in enumerate(spec.get("clips", [])):
+-        src = str(resolve(c["src"], project))
+         if c.get("color"):                                     # a solid colour slate
+             dur = float(c.get("duration", 3))
+             idx = add(["-f", "lavfi", "-t", str(dur), "-i", f"color=c={c['color']}:s={W}x{H}:r={fps}"])
+             has_a = False
+-        elif core.kind_of(src) == "image":
+-            dur = float(c.get("duration", 3))
+-            idx = add(["-loop", "1", "-framerate", str(fps), "-t", str(dur), "-i", src])
+-            has_a = False
+         else:
+-            info = probe(src)
+-            a = float(c.get("in", 0))
+-            b = float(c.get("out") or info["duration"])
+-            dur = max(0.1, b - a)
+-            idx = add(["-ss", str(a), "-t", str(dur), "-i", src])
+-            has_a = info["audio"]
++            src = str(resolve(c["src"], project))
++            if core.kind_of(src) == "image":
++                dur = float(c.get("duration", 3))
++                idx = add(["-loop", "1", "-framerate", str(fps), "-t", str(dur), "-i", src])
++                has_a = False
++            else:
++                info = probe(src)
++                a = float(c.get("in", 0))
++                b = float(c.get("out") or info["duration"])
++                dur = max(0.1, b - a)
++                idx = add(["-ss", str(a), "-t", str(dur), "-i", src])
++                has_a = info["audio"]
+         speed = float(c.get("speed", 1))
+         f = (f"[{idx}:v]scale={W}:{H}:force_original_aspect_ratio={'increase' if c.get('fill') else 'decrease'},"
+              f"{'crop=' + str(W) + ':' + str(H) + ',' if c.get('fill') else ''}"
+--- a/deskpilot/media.py
++++ b/deskpilot/media.py
+@@ -387,7 +387,11 @@
+                     cells = []
+                     for c in row:
+                         v = next((x.text for x in c if x.tag.endswith("}v")), None)
+-                        if v is None:
++                        formula = next((x for x in c if x.tag.endswith("}f")), None)
++                        if v is None and formula is not None:
++                            expression = formula.text or ""
++                            v = f"={expression} (no cached result)" if expression else "(formula has no cached result)"
++                        elif v is None:
+                             v = "".join(t.text or "" for t in c.iter() if t.tag.endswith("}t"))
+                         elif c.get("t") == "s":
+                             v = shared[int(v)] if int(v) < len(shared) else v
