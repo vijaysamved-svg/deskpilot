@@ -386,7 +386,7 @@ picture)</h2>
                   ▼
             DeskPilot  ── 57 tools ──┬── Windows: screen, mouse, keyboard, windows, files, commands
                   │                  ├── Media engines: FFmpeg, Whisper, Ghostscript, Pandoc, Tesseract
-                  │                  ├── ArtCraft apps (through their own AI connections)
+                  │                  ├── Pilot apps (through their own AI connections)
                   │                  ├── Studio editors engine (video, motion, audio, photo, PDF, Word, Excel)
                   │                  └── Agent teams (many workers at once)
                   ▼
@@ -600,10 +600,9 @@ through</td>
 </tbody>
 </table>
 <h3
-id="artcraft-apps-photocraft-vectorcraft-filmcraft-wordcraft-gridcraft-deckcraft-pdfcraft-soundcraft-solidcraft-cadcraft-mailcraft">ArtCraft
-apps (PhotoCraft, VectorCraft, FilmCraft, WordCraft, GridCraft,
-DeckCraft, PdfCraft, SoundCraft, SolidCraft, CADCraft,
-MailCraft...)</h3>
+id="pilot-apps">Pilot
+apps (PilotPhoto, PilotVector, PilotFilm, PilotWord, PilotGrid,
+PilotDeck, PilotPDF, PilotSound, SolidCraft, PilotCAD...)</h3>
 <table>
 <thead>
 <tr>
@@ -614,7 +613,7 @@ MailCraft...)</h3>
 <tbody>
 <tr>
 <td><code>craft_apps</code></td>
-<td>Lists the ArtCraft apps installed</td>
+<td>Lists the Pilot apps installed</td>
 </tr>
 <tr>
 <td><code>craft_tools</code></td>
@@ -752,7 +751,7 @@ needed</td>
 <tbody>
 <tr>
 <td><code>deskpilot_doctor</code></td>
-<td>Self-check: paused or not, memory, disk, engines, ArtCraft apps,
+<td>Self-check: paused or not, memory, disk, engines, Pilot apps,
 connected AI apps, with fixes</td>
 </tr>
 <tr>
@@ -769,7 +768,7 @@ connected AI apps, with fixes</td>
 <h2 id="6-agents-how-teams-work">6. Agents: how teams work</h2>
 <ul>
 <li><strong>Plan, then hand out.</strong> The AI writes the steps. Each
-step is a DeskPilot tool (or an ArtCraft tool with <code>"app"</code>)
+step is a DeskPilot tool (or a Pilot tool with <code>"app"</code>)
 and its arguments.</li>
 <li><strong>Automatic splitting (<code>run_auto</code>).</strong> Steps
 in the same app or window stay together in order. Steps that need the
@@ -810,7 +809,7 @@ focus.</li>
 <ul>
 <li><strong>Tool dock by job:</strong> photo, photo develop,
 illustration, poster and layout, UI, video, motion, animation, audio,
-PDF, Word, Excel, slides, CAD. Covers ArtCraft, Adobe, Affinity, DaVinci
+PDF, Word, Excel, slides, CAD. Covers the Pilot apps, Adobe, Affinity, DaVinci
 Resolve and Fusion, and Microsoft apps.
 <ul>
 <li>Green dot = installed · blue dot = running · <strong>AI</strong> =
@@ -1334,9 +1333,9 @@ Security, sign-in and administrator prompts.</li>
 antivirus, deleting system folders, shutting down and similar.</li>
 <li><strong>Never writes</strong> inside Windows, Program Files or
 ProgramData.</li>
-<li><strong>ArtCraft actions that send, delete or publish</strong> (for
+<li><strong>Pilot app actions that send, delete or publish</strong> (for
 example sending an email) need your explicit yes.</li>
-<li><strong>One save folder for ArtCraft:</strong>
+<li><strong>One save folder for the Pilot apps:</strong>
 <code>D:\DeskPilot Studio</code> (or
 <code>Documents\DeskPilot Studio</code> without a D: drive). Change it
 in <code>%USERPROFILE%\.deskpilot\config.json</code>, for example
@@ -1451,7 +1450,7 @@ the editors and runs 87 checks across all eight editors (report in
 belong to you</td>
 </tr>
 <tr>
-<td>An ArtCraft app cannot save</td>
+<td>An Pilot app cannot save</td>
 <td>It may only save inside <code>D:\DeskPilot Studio</code> (see
 section 11)</td>
 </tr>
@@ -1483,7 +1482,7 @@ reports</td>
 </tr>
 <tr>
 <td><code>deskpilot\craft.py</code></td>
-<td>Connection to ArtCraft apps (their own AI tools, live on-screen
+<td>Connection to Pilot apps (their own AI tools, live on-screen
 mode)</td>
 </tr>
 <tr>
@@ -1509,7 +1508,7 @@ activity log</td>
 </tr>
 <tr>
 <td><code>deskpilot\studio\catalog.py</code></td>
-<td>The catalogue of editing apps (ArtCraft, Adobe, Affinity,
+<td>The catalogue of editing apps (Pilot apps, Adobe, Affinity,
 Blackmagic, Microsoft)</td>
 </tr>
 <tr>
@@ -1544,13 +1543,13 @@ local media server</td>
 <ul>
 <li><strong>Adobe, Affinity and DaVinci are not included.</strong> The
 dock links to their official sites; agents can drive them only by
-clicking, which is slower than ArtCraft or the built-in editors.</li>
+clicking, which is slower tha Pilot or the built-in editors.</li>
 <li><strong>3D is lighter than Blender.</strong> No editing of
 individual points or faces, no 3D booleans, no painted UV textures, no
 bones or character rigs, no physics, and no shadows or ray tracing
 (lighting is real-time shading). For precise engineering parts use
 <strong>SolidCraft</strong> (parametric CAD) and
-<strong>CADCraft</strong>, which DeskPilot's agents drive fully.</li>
+<strong>PilotCAD</strong>, which DeskPilot's agents drive fully.</li>
 <li><strong>Built-in editors are lighter than the big professional
 apps.</strong> Also missing: AI image generation (generative fill needs
 an image-generation model this PC cannot run), certified digital
@@ -1624,8 +1623,8 @@ agent</td>
 <td>A helper program that does heavy work (FFmpeg, Ghostscript...)</td>
 </tr>
 <tr>
-<td><strong>ArtCraft</strong></td>
-<td>A family of creative apps on this PC with their own AI tools</td>
+<td><strong>Pilot apps</strong></td>
+<td>Our own creative apps (PilotPhoto, PilotVector, PilotFilm...), built from the open-source Craft apps and made ours, each with its own AI tools</td>
 </tr>
 <tr>
 <td><strong>Keyframe</strong></td>

@@ -1,6 +1,6 @@
 ---
 name: deskpilot
-description: See, control and guide on the user's Windows PC, and get work done fast with parallel agents. Use when the user wants anything done on their computer - in desktop apps (Calculator, Notepad, Excel, Chrome...), in ArtCraft apps (WordCraft, GridCraft, DeckCraft, PdfCraft, PhotoCraft, VectorCraft, FigCraft, FilmCraft, SoundCraft, CADCraft, SolidCraft...), with files, documents, photos, videos or audio - or wants to be shown how to do something. Also use it to look at media (images, video frames, PDF pages), transcribe speech, and run many tasks at the same time.
+description: See, control and guide on the user's Windows PC, and get work done fast with parallel agents. Use when the user wants anything done on their computer - in desktop apps (Calculator, Notepad, Excel, Chrome...), in Pilot apps (PilotWord, PilotGrid, PilotDeck, PilotPDF, PilotPhoto, PilotVector, PilotFrame, PilotFilm, PilotSound, PilotCAD, SolidCraft...), with files, documents, photos, videos or audio - or wants to be shown how to do something. Also use it to look at media (images, video frames, PDF pages), transcribe speech, and run many tasks at the same time.
 ---
 
 # DeskPilot
@@ -25,8 +25,8 @@ If its tools are not available yet, set it up first: see **Setup** at the end.
 | Want to... | Use |
 |---|---|
 | Do many things at once | `run_auto` (automatic split) or `run_agents` (you name the agents) |
-| Work in an ArtCraft app | `craft_apps` -> `craft_tools(app, filter=word)` -> `craft_call`. Exact and cheap. |
-| Let the user watch an ArtCraft app | `craft_open(app)` first, then calls/agents act in its window |
+| Work in an Pilot app | `craft_apps` -> `craft_tools(app, filter=word)` -> `craft_call`. Exact and cheap. |
+| Let the user watch an Pilot app | `craft_open(app)` first, then calls/agents act in its window |
 | Click a button / menu / checkbox | `click_element(name, window_title=...)` - background, no mouse movement |
 | Fill a field or editor | `set_text(name, text, window_title=...)` - background, any language |
 | Keyboard shortcuts in the front window | `focus_window` then `press_keys` / `type_text` |
@@ -56,19 +56,19 @@ If its tools are not available yet, set it up first: see **Setup** at the end.
 -> 4 agents (gridcraft, wordcraft, find_files, view_video) run at the same time; the video step
 waits for "total". The report says how much time was saved.
 
-## ArtCraft tips (learned the hard way)
+## Pilot app tips (learned the hard way)
 
 - Look up arguments before planning: `craft_tools(app, tool="name")`. Names differ per app
   (`filter` vs `query`, `id` vs `command`).
 - Files are saved only inside the save folder (`craft_apps` prints it, usually `D:\DeskPilot`).
-  Some apps want plain file names (PhotoCraft) or `/` separators.
+  Some apps want plain file names (PilotPhoto) or `/` separators.
 - Several commands on one document: put them in ONE `command_batch`/`batch` step so agents
   sharing the document never interleave.
 - Long exports run as background jobs: poll the app's `jobs.list` until `"finished": true`.
 - `craft_close(app)` when done: this PC may have little memory.
 
 ## Studio (all editing tools in one dashboard)
-- `studio_tools(job)` lists tools for a job (installed first, AI-controllable first). Prefer `drive=mcp` tools (ArtCraft); others are UI-only.
+- `studio_tools(job)` lists tools for a job (installed first, AI-controllable first). Prefer `drive=mcp` tools (Pilot apps); others are UI-only.
 - Keep every file of a job in a project: `studio_project(name)`, then write outputs into its folder; `studio_shelf` lists them.
 - Hand-off between apps: `studio_open(tool, file, arrange=true)` opens a file in another tool and lays it out side by side; `studio_layout` tiles windows.
 - Big jobs: `run_agents` with `"stage": 1` makers (make elements into the project), `"stage": 2` editors (assemble), `"stage": 3` checker. Each stage waits for the one before.
@@ -82,7 +82,7 @@ waits for "total". The report says how much time was saved.
 - If DeskPilot says **paused**, stop and tell the user. Never try to unpause it yourself.
 - If the PC is **locked**, ask the user to unlock it.
 - Password managers, Windows Security, sign-in and admin prompts are off-limits: ask the user.
-- Sending email, deleting, publishing (e.g. MailCraft `send_message`) needs the user's clear yes in
+- Sending email, deleting, publishing (e.g. sending an email) needs the user's clear yes in
   chat first; then pass `user_confirmed=true`.
 - Never overwrite a user's file without asking (`write_file` refuses unless `overwrite=true`).
 - Everything you do is in the user's activity log.

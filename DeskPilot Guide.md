@@ -69,7 +69,7 @@ run `deskpilot.exe --http` and use `http://127.0.0.1:8765/mcp`.
                   ▼
             DeskPilot  ── 57 tools ──┬── Windows: screen, mouse, keyboard, windows, files, commands
                   │                  ├── Media engines: FFmpeg, Whisper, Ghostscript, Pandoc, Tesseract
-                  │                  ├── ArtCraft apps (through their own AI connections)
+                  │                  ├── Pilot apps (through their own AI connections)
                   │                  ├── Studio editors engine (video, motion, audio, photo, PDF, Word, Excel)
                   │                  └── Agent teams (many workers at once)
                   ▼
@@ -139,10 +139,10 @@ run `deskpilot.exe --http` and use `http://127.0.0.1:8765/mcp`.
 | `clear_guides` | Removes all highlights, checklists and notes |
 | `get_shortcuts` | Keyboard shortcuts for Windows and common apps |
 
-### ArtCraft apps (PhotoCraft, VectorCraft, FilmCraft, WordCraft, GridCraft, DeckCraft, PdfCraft, SoundCraft, SolidCraft, CADCraft, MailCraft...)
+### Pilot apps (PilotPhoto, PilotVector, PilotFilm, PilotWord, PilotGrid, PilotDeck, PilotPDF, PilotSound, SolidCraft, PilotCAD...)
 | Tool | What it does |
 |---|---|
-| `craft_apps` | Lists the ArtCraft apps installed |
+| `craft_apps` | Lists the Pilot apps installed |
 | `craft_tools` | Lists one app's own AI tools (about 1,000 in total), or details of one |
 | `craft_call` | Runs one of those tools; the app stays open so projects stay loaded |
 | `craft_open` | Opens the app **on your screen** so you watch the AI work live |
@@ -177,7 +177,7 @@ run `deskpilot.exe --http` and use `http://127.0.0.1:8765/mcp`.
 ### Self-help and safety
 | Tool | What it does |
 |---|---|
-| `deskpilot_doctor` | Self-check: paused or not, memory, disk, engines, ArtCraft apps, connected AI apps, with fixes |
+| `deskpilot_doctor` | Self-check: paused or not, memory, disk, engines, Pilot apps, connected AI apps, with fixes |
 | `deskpilot_guide` | The playbook: workflow, which tool when, examples, rules |
 | `control_status` | Whether DeskPilot is paused and where the activity log is |
 
@@ -185,7 +185,7 @@ run `deskpilot.exe --http` and use `http://127.0.0.1:8765/mcp`.
 
 ## 6. Agents: how teams work
 
-- **Plan, then hand out.** The AI writes the steps. Each step is a DeskPilot tool (or an ArtCraft tool
+- **Plan, then hand out.** The AI writes the steps. Each step is a DeskPilot tool (or a Pilot tool
   with `"app"`) and its arguments.
 - **Automatic splitting (`run_auto`).** Steps in the same app or window stay together in order. Steps that
   need the real keyboard share one "screen" agent. Everything else runs at once. `"after": <step>` makes
@@ -213,7 +213,7 @@ run `deskpilot.exe --http` and use `http://127.0.0.1:8765/mcp`.
 A slim window docked on the left of the screen.
 
 - **Tool dock by job:** photo, photo develop, illustration, poster and layout, UI, video, motion, animation,
-  audio, PDF, Word, Excel, slides, CAD. Covers ArtCraft, Adobe, Affinity, DaVinci Resolve and Fusion, and
+  audio, PDF, Word, Excel, slides, CAD. Covers the Pilot apps, Adobe, Affinity, DaVinci Resolve and Fusion, and
   Microsoft apps.
   - Green dot = installed · blue dot = running · **AI** = agents can control it fully.
   - Apps you do not have open their **official** website (never third-party downloads).
@@ -459,8 +459,8 @@ To keep engines somewhere else, set the environment variable `DESKPILOT_ENGINES`
 - **Off-limits windows:** password managers, Windows Security, sign-in and administrator prompts.
 - **Blocked commands:** formatting drives, turning off antivirus, deleting system folders, shutting down and similar.
 - **Never writes** inside Windows, Program Files or ProgramData.
-- **ArtCraft actions that send, delete or publish** (for example sending an email) need your explicit yes.
-- **One save folder for ArtCraft:** `D:\DeskPilot Studio` (or `Documents\DeskPilot Studio` without a D: drive).
+- **Pilot app actions that send, delete or publish** (for example sending an email) need your explicit yes.
+- **One save folder for the Pilot apps:** `D:\DeskPilot Studio` (or `Documents\DeskPilot Studio` without a D: drive).
   Change it in `%USERPROFILE%\.deskpilot\config.json`, for example
   `{ "craft_write_root": "D:\\MyWork", "craft_read_roots": ["%USERPROFILE%", "D:\\"] }`.
 - **Activity log:** every action is recorded in `%USERPROFILE%\.deskpilot\audit.log`
@@ -501,7 +501,7 @@ To keep engines somewhere else, set the environment variable `DESKPILOT_ENGINES`
 | Something looks wrong in the editors | See `%USERPROFILE%\.deskpilot\editors-errors.log` |
 | You want to check everything still works | Run `D:\DeskPilot Studio\tests\run_selftest.py`: it opens the editors and runs 87 checks across all eight editors (report in `%USERPROFILE%\.deskpilot\selftest.json`) |
 | An app opened by an agent closes when the AI session ends | Should not happen: apps are started through Windows Explorer so they belong to you |
-| An ArtCraft app cannot save | It may only save inside `D:\DeskPilot Studio` (see section 11) |
+| An Pilot app cannot save | It may only save inside `D:\DeskPilot Studio` (see section 11) |
 
 ---
 
@@ -512,13 +512,13 @@ To keep engines somewhere else, set the environment variable `DESKPILOT_ENGINES`
 | `deskpilot\server.py` | The MCP server: all 57 tools, the AI's instructions |
 | `deskpilot\tasks.py` | Agents: planning, stages, parallel lanes, heavy-job limits, reports |
 | `deskpilot\cursors.py`, `overlay.py` | Live agent cursors, highlights, checklists, progress panel |
-| `deskpilot\craft.py` | Connection to ArtCraft apps (their own AI tools, live on-screen mode) |
+| `deskpilot\craft.py` | Connection to Pilot apps (their own AI tools, live on-screen mode) |
 | `deskpilot\media.py` | Pictures, video, speech, documents and OCR using the engines |
 | `deskpilot\safety.py` | Pause, blocked commands, off-limits windows, protected folders, activity log |
 | `deskpilot\doctor.py` | Self-check and playbook |
 | `deskpilot\connect.py` | Connects DeskPilot to AI apps and installs engines |
 | `deskpilot\shortcuts.py` | Keyboard shortcut lists |
-| `deskpilot\studio\catalog.py` | The catalogue of editing apps (ArtCraft, Adobe, Affinity, Blackmagic, Microsoft) |
+| `deskpilot\studio\catalog.py` | The catalogue of editing apps (Pilot apps, Adobe, Affinity, Blackmagic, Microsoft) |
 | `deskpilot\studio\core.py` | Projects, shelf, thumbnails, launching apps, side-by-side layout |
 | `deskpilot\studio\app.py` | The Studio dock window |
 | `deskpilot\studio\engine.py` | The editors engine: video, motion, audio, photo, PDF, Word, Excel, local media server |
@@ -530,10 +530,10 @@ To keep engines somewhere else, set the environment variable `DESKPILOT_ENGINES`
 ## 15. What it cannot do (yet)
 
 - **Adobe, Affinity and DaVinci are not included.** The dock links to their official sites; agents can drive
-  them only by clicking, which is slower than ArtCraft or the built-in editors.
+  them only by clicking, which is slower tha Pilot or the built-in editors.
 - **3D is lighter than Blender.** No editing of individual points or faces, no 3D booleans, no painted UV textures, no bones or
   character rigs, no physics, and no shadows or ray tracing (lighting is real-time shading). For precise engineering parts use **SolidCraft**
-  (parametric CAD) and **CADCraft**, which DeskPilot's agents drive fully.
+  (parametric CAD) and **PilotCAD**, which DeskPilot's agents drive fully.
 - **Built-in editors are lighter than the big professional apps.** Also missing: AI image generation (generative fill needs an
   image-generation model this PC cannot run), certified digital signatures (the signature tool draws your signature; it does
   not add a cryptographic certificate), particle and 3D effects in Nodes, and lens corrections for RAW.
@@ -557,7 +557,7 @@ To keep engines somewhere else, set the environment variable `DESKPILOT_ENGINES`
 | **Studio dock** | The launcher for every editing app on the PC |
 | **Studio editors** | The eight built-in editors in one window |
 | **Engine** | A helper program that does heavy work (FFmpeg, Ghostscript...) |
-| **ArtCraft** | A family of creative apps on this PC with their own AI tools |
+| **Pilot apps** | Our own creative apps (PilotPhoto, PilotVector, PilotFilm...), built from the open-source Craft apps and made ours, each with its own AI tools |
 | **Keyframe** | A value at a moment in time; motion graphics move between keyframes |
 | **Easing** | How a movement speeds up or slows down between keyframes |
 | **Timeline** | The tracks in Video, Motion and Audio, read left to right in time |
