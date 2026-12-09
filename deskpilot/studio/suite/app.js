@@ -118,7 +118,7 @@ const Studio = {
       this.openApps = (s.open || []).map((a) => a.id); this.freeMb = s.free_mb;
       const mem = $('#sbMem'); mem.textContent = `Memory ${(s.free_mb / 1024).toFixed(1)} GB free`; mem.classList.toggle('low', s.free_mb < s.need_mb);
       $('#sbApps').textContent = this.openApps.length ? `${this.openApps.length} full app${this.openApps.length > 1 ? 's' : ''} open` : '';
-      this.renderTabs(); if (this.primary === 'home') this.renderPc();
+      this.renderTabs();
     } catch (e) { /* bridge busy */ }
     try { const jobs = await this.api('jobs'); const n = (jobs || []).filter((j) => j.state === 'running').length;
       $('#sbAgents').textContent = n ? `${n} agent team${n > 1 ? 's' : ''} at work` : ''; } catch (e) { /* none */ }
@@ -342,13 +342,11 @@ const Studio = {
             icon('open', 'big'), h('span', {}, h('b', {}, 'Open any file'), ' — PDF, Word, Excel, photos, RAW, video, audio, SVG, 3D…', h('small', {}, 'It is added to this project and opens in the right workspace. You can drag files from the Files panel onto any workspace too.'))),
           h('div', { class: 'sec' }, h('h2', {}, 'Recent'), h('button', { class: 'linkish', onclick: () => $('#shelfBtn').click() }, 'All files')),
           h('div', { id: 'recent', class: 'recent' })),
-        h('aside', { class: 'home-side' },
+        h('aside', { class: 'home-side', id: 'homeSide', hidden: true },   // only while agents are working
           h('h2', {}, 'Agents at work'),
-          h('div', { id: 'jobs', class: 'jobs' }, h('div', { class: 'hint' }, 'When you ask your AI for a job, its agents show up here while they work: makers, then editors, then checkers.')),
-          h('h2', {}, 'This PC'),
-          h('div', { id: 'pcInfo', class: 'pc' }))));
+          h('div', { id: 'jobs', class: 'jobs' }))));
     }
-    this.renderWorkspaces(); this.renderRecent(); this.renderJobs(); this.renderPc();
+    this.renderWorkspaces(); this.renderRecent(); this.renderJobs();
   },
   async renderWorkspaces() {
     const box = $('#wsGrid'); if (!box) return;
@@ -380,6 +378,9 @@ const Studio = {
   async renderJobs() {   // agent teams: the latest three, each with its progress and who is doing what
     const box = $('#jobs'); if (!box) return;
     let jobs = []; try { jobs = await this.api('jobs'); } catch (e) { return; }
+    jobs = (jobs || []).filter((j) => j.state === 'running');   // finished jobs are in their report, not here
+    const side = $('#homeSide'); if (side) side.hidden = !jobs.length;
+    $('.home') && $('.home').classList.toggle('with-side', !!jobs.length);
     if (!jobs.length) return;
     box.innerHTML = '';
     const word = { running: 'working', done: 'done', failed: 'failed', cancelled: 'stopped', waiting: 'waiting' };

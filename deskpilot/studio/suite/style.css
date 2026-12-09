@@ -157,7 +157,8 @@ kbd { font: 11px var(--font); padding: 1px 5px; border: 1px solid var(--line-2);
 #toast.bad { border-color: var(--bad); }
 
 /* ------------------------------------------------------------------ home */
-.home { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 320px; overflow: hidden; }
+.home { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
+.home.with-side { grid-template-columns: minmax(0, 1fr) 300px; }
 .home > main { padding: var(--s-6) var(--s-6) var(--s-5); overflow-y: auto; }
 .home h1 { margin: 0 0 6px; font: 600 var(--fs-5)/1.2 var(--font-display); }
 .home .lead { color: var(--muted); margin: 0 0 var(--s-5); }
