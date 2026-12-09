@@ -133,7 +133,7 @@ they never connect.
 - PilotVector: help texts named the native file format "pilotvector", which the app refuses; it is "vectorcraft".
   Links a person puts in their own document, and plug-in help pages, open again; only the app's own web links stay off.
 - Tests that expected removed parts (Discord button, online updater) now check that they are gone.
-`\?` (long-form)- Windows-only differences in the upstream tests (button order, `\?\` paths, 8.3 temp folder) handled.
+- Windows-only differences in the upstream tests (button order, long `\?\` paths, 8.3 temp folder) handled.
 
 ## 4. Other open-source parts we use
 
