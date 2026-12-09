@@ -95,8 +95,25 @@ PILOT = {
 
 
 def pilot_engines_dir() -> pathlib.Path:
-    """Where the Pilot apps live: config "pilot_engines_dir", else <DeskPilot>/engines."""
-    return pathlib.Path(_config().get("pilot_engines_dir") or pathlib.Path(__file__).resolve().parents[1] / "engines")
+    """Where the Pilot apps live: config "pilot_engines_dir", else the first engines folder that exists:
+    next to this copy of DeskPilot (the source folder), then D:/DeskPilot/engines (where builds are installed; an
+    installed copy of DeskPilot in AppData has no engines of its own)."""
+    if _config().get("pilot_engines_dir"):
+        return pathlib.Path(_config()["pilot_engines_dir"])
+    here = pathlib.Path(__file__).resolve().parents[1] / "engines"
+    for d in (here, pathlib.Path(r"D:\DeskPilot\engines"), pathlib.Path.home() / "DeskPilot" / "engines"):
+        if d.is_dir():
+            return d
+    return here
+
+
+def pilot_name(upstream: str) -> str:
+    """Our name for an engine: 'photocraft' -> 'PilotPhoto' when our build is used, else the installed app's key."""
+    names = {"pilotfx": "PilotFX", "pilotpdf": "PilotPDF", "pilotcad": "PilotCAD"}
+    ours = PILOT.get(upstream)
+    if ours and (pilot_engines_dir() / ours / f"{ours}-cli.exe").is_file():
+        return names.get(ours, "Pilot" + ours.removeprefix("pilot").capitalize())
+    return upstream
 
 
 def discover() -> dict[str, pathlib.Path]:

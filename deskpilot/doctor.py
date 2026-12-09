@@ -68,8 +68,11 @@ def report() -> str:
         out.append(f"{'OK ' if path else '-- '} {label}" + ("" if path else f"  -> {fix}"))
     out.append("OK  OCR (text in images): Windows built-in")
     apps = craft.discover()
-    out += ["", f"ArtCraft apps: {len(apps)} found" + (f" ({', '.join(sorted(apps))})" if apps else
-                                                       "  -> install them from the ArtCraft Launcher")]
+    ours = sorted(craft.pilot_name(a) for a in apps if craft.pilot_name(a) != a)
+    other = sorted(a for a in apps if craft.pilot_name(a) == a)
+    out += ["", f"Pilot apps: {len(ours)} found in {craft.pilot_engines_dir()}" + (f" ({', '.join(ours)})" if ours else "")]
+    if other:
+        out += [f"Other installed apps used as a fallback: {', '.join(other)}"]
     out += ["", "Connected AI apps:"] + _client_state()
     out += ["", f"Activity log: {DATA / 'audit.log'}"]
     return "\n".join(out)
