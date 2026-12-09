@@ -85,12 +85,12 @@ Studio (one dashboard for every editing tool: photo, vector, layout, video, moti
   motion, sound), editors assemble them (video spec referencing those files), checkers view_video them.
 
 Agents (do several things at once):
-- run_agents sends named agents, each with a list of steps (any DeskPilot tool or ArtCraft tool),
+- run_agents sends named agents, each with a list of steps (any DeskPilot tool or Pilot app tool),
   to work in parallel. The user sees a live progress panel. Then task_wait gives you the report.
-- Plan first, then hand out the work: e.g. one agent builds a sheet in GridCraft, one writes a letter
-  in WordCraft, one finds files. Look up exact tool arguments (craft_tools) before planning steps.
+- Plan first, then hand out the work: e.g. one agent builds a sheet in PilotGrid, one writes a letter
+  in PilotWord, one finds files. Look up exact tool arguments (craft_tools) before planning steps.
 
-ArtCraft apps (office, design, photo, video, audio, CAD, 3D, mail...):
+Pilot apps (office, design, photo, video, audio, CAD, 3D...):
 - craft_apps lists them; craft_tools(app) shows one app's tools; craft_call runs one.
   Prefer these over clicking the apps' windows: they are exact and cheap.
 - craft_close(app) frees memory when done (this PC has little RAM).
@@ -294,7 +294,7 @@ def _cursor_heartbeat(names: list[str]) -> None:
 
 def _step_window(step: dict):
     args = step.get("args") or step.get("arguments") or {}
-    if step.get("app"):                       # ArtCraft step: its app's window ("title" there is e.g. a slide title)
+    if step.get("app"):                       # Pilot app step: its app's window ("title" there is e.g. a slide title)
         title = step["app"].replace("-", " ")
     elif step.get("tool") == "focus_window":
         title = args.get("title")
@@ -1229,12 +1229,12 @@ def get_shortcuts(app: str = "windows") -> str:
     return sc.lookup(app)
 
 
-# ---------------------------------------------------------------- ArtCraft apps
+# ---------------------------------------------------------------- Pilot apps
 
 @mcp.tool()
 def craft_apps() -> str:
-    """List installed ArtCraft apps (SolidCraft 3D CAD, MaterialCraft, TextureCraft,
-    Craft Anything...) that DeskPilot can drive through their own AI tools."""
+    """List the Pilot apps (PilotPhoto, PilotWord, PilotGrid, PilotCAD, PilotTexture, PilotInspect...,
+    plus SolidCraft 3D CAD when installed) that DeskPilot can drive through their own AI tools."""
     audit("craft_apps")
     from . import craft
     return craft.apps_text()
@@ -1242,7 +1242,7 @@ def craft_apps() -> str:
 
 @mcp.tool()
 async def craft_tools(app: str, tool: str | None = None, filter: str | None = None) -> str:
-    """List one ArtCraft app's tools (starts the app's AI connection on first use). Pass `tool`
+    """List one Pilot app's tools (starts the app's AI connection on first use). Pass `tool`
     to get that tool's full description and arguments. `filter` narrows the list by a word."""
     audit("craft_tools", app=app, tool=tool)
     from . import craft
@@ -1255,9 +1255,9 @@ async def craft_tools(app: str, tool: str | None = None, filter: str | None = No
 @mcp.tool()
 async def craft_call(app: str, tool: str, arguments: dict | None = None, user_confirmed: bool = False,
                      timeout: float = 180) -> list:
-    """Run one tool of an ArtCraft app, e.g. app='solidcraft', tool='batch', arguments={...}.
+    """Run one tool of a Pilot app, e.g. app='pilotgrid', tool='batch', arguments={...}.
     The app stays open between calls, so designs/projects stay loaded. Tools that send, delete or
-    publish (e.g. MailCraft send_message) need user_confirmed=true, set ONLY after the user said yes."""
+    publish (e.g. sending an email) need user_confirmed=true, set ONLY after the user said yes."""
     require_not_paused()
     audit("craft_call", app=app, tool=tool, arguments=json.dumps(arguments or {})[:300], confirmed=user_confirmed)
     from . import craft
@@ -1271,9 +1271,9 @@ async def craft_call(app: str, tool: str, arguments: dict | None = None, user_co
 
 @mcp.tool()
 async def craft_open(app: str) -> str:
-    """Open an ArtCraft app ON SCREEN and connect to its window, so the user watches the AI (and its
-    agents) work live. Works for apps with a live control server (PhotoCraft, WordCraft, DeckCraft,
-    VectorCraft...); others open normally while DeskPilot works in a background copy."""
+    """Open a Pilot app ON SCREEN and connect to its window, so the user watches the AI (and its
+    agents) work live. Works for apps with a live control server (PilotPhoto, PilotWord, PilotDeck,
+    PilotVector...); others open normally while DeskPilot works in a background copy."""
     require_not_paused()
     audit("craft_open", app=app)
     from . import craft
@@ -1285,7 +1285,7 @@ async def craft_open(app: str) -> str:
 
 @mcp.tool()
 async def craft_close(app: str | None = None) -> str:
-    """Stop one ArtCraft app's AI connection (or all of them) to free memory. Save work first."""
+    """Stop one Pilot app's AI connection (or all of them) to free memory. Save work first."""
     audit("craft_close", app=app)
     from . import craft
     return await craft.close(app)
@@ -1299,7 +1299,7 @@ async def run_agents(title: str, agents: list[dict], max_parallel: int = 6, show
     """Send several agents to do work at the same time and report back. You plan; they act.
     agents = [{"name": "sheet", "steps": [STEP, ...], "stop_on_error": true}, ...]
     STEP = {"tool": "<any DeskPilot tool>", "args": {...}}            e.g. click_element, type_text, run_command, find_files
-         | {"app": "<ArtCraft app>", "tool": "<its tool>", "args": {...}}  e.g. gridcraft write_range
+         | {"app": "<Pilot app>", "tool": "<its tool>", "args": {...}}  e.g. pilotgrid write_range
          | {"tool": "wait", "args": {"seconds": 2}}
     Agents run in parallel (mouse/keyboard steps take turns, one mouse). A live panel shows progress
     on the user's screen. Every result is saved in a results folder with REPORT.md.
@@ -1318,7 +1318,7 @@ async def run_agents(title: str, agents: list[dict], max_parallel: int = 6, show
 async def run_auto(title: str, steps: list[dict], max_parallel: int = 6, show_panel: bool = True,
                    show_windows: str = "auto") -> str:
     """FASTEST WAY TO DO MANY THINGS: give one flat to-do list and DeskPilot splits it into parallel
-    agents by itself. Steps in the same ArtCraft app or window stay together in order; steps that use
+    agents by itself. Steps in the same Pilot app or window stay together in order; steps that use
     the real keyboard/focus share one 'screen' agent; everything else runs at the same time.
     STEP = {"tool": ..., "args": {...}} | {"app": ..., "tool": ..., "args": {...}}
            optional: "id": "totals", "after": ["totals"] or [3] (wait for other steps), "agent": "name" (force a group)
@@ -1522,9 +1522,9 @@ def editors_make(kind: str, spec: dict | list | str, output: str, project: str |
 
 @mcp.tool()
 def craft_find_command(query: str, app: str | None = None, limit: int = 30) -> str:
-    """Search the command registries of all installed Craft apps (about 9,400 commands across PhotoCraft, LightCraft,
-    VectorCraft, DesignCraft, FigCraft, DeckCraft, FilmCraft, EffectCraft, AniCraft, SoundCraft, WordCraft, GridCraft,
-    PdfCraft, CADCraft, SolidCraft, TextureCraft, MaterialCraft). Returns command ids to use with craft_apply or craft_call."""
+    """Search the command registries of all Pilot apps (about 9,400 commands across PilotPhoto, PilotLight,
+    PilotVector, PilotDesign, PilotFrame, PilotDeck, PilotFilm, PilotFX, PilotAnimate, PilotSound, PilotWord, PilotGrid,
+    PilotPDF, PilotCAD, SolidCraft, PilotTexture, PilotMaterial). Returns command ids to use with craft_apply or craft_call."""
     from .studio import craftlink
     audit("craft_find_command", query=query, app=app)
     hits = craftlink.search(query, [app] if app else None, limit)
@@ -1576,7 +1576,7 @@ def editors_open(file: str, editor: str | None = None, project: str | None = Non
 @mcp.tool()
 def deskpilot_doctor() -> str:
     """Self-check: is DeskPilot paused or the PC locked, memory and disk, which media engines and
-    ArtCraft apps are available, which AI apps are connected - with how to fix anything missing."""
+    Pilot apps are available, which AI apps are connected - with how to fix anything missing."""
     from . import doctor
     audit("deskpilot_doctor")
     return doctor.report()
@@ -1585,7 +1585,7 @@ def deskpilot_doctor() -> str:
 @mcp.tool()
 def deskpilot_guide(topic: str | None = None) -> str:
     """The DeskPilot playbook: the fast workflow, which tool to use when, run_auto examples,
-    ArtCraft tips and the rules. topic narrows it: 'workflow', 'choosing', 'run_auto',
+    Pilot app tips and the rules. topic narrows it: 'workflow', 'choosing', 'run_auto',
     'artcraft', 'rules', 'setup'."""
     from . import doctor
     return doctor.guide(topic)

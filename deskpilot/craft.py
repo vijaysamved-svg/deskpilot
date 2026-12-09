@@ -212,26 +212,32 @@ _links: dict[str, CraftLink] = {}
 def _resolve(app: str) -> CraftLink:
     apps = discover()
     key = app.lower().replace(" ", "-").removesuffix(".exe").removesuffix("-cli")
+    key = {ours: upstream for upstream, ours in PILOT.items()}.get(key, key)   # our names work too: pilotgrid -> gridcraft
     if key not in apps:
         match = [k for k in apps if key in k]
         if not match:
-            raise ValueError(f"No Craft app '{app}'. Installed: {', '.join(sorted(apps)) or 'none'}")
+            raise ValueError(f"No Pilot app '{app}'. Available: {', '.join(sorted(shown(k) for k in apps)) or 'none'}")
         key = match[0]
     if key not in _links:
         _links[key] = CraftLink(key, apps[key])
     return _links[key]
 
 
+def shown(key: str) -> str:
+    """The name an AI uses for an engine: ours ('pilotgrid') when our build is used, else the installed app's."""
+    return PILOT[key] if key in PILOT and pilot_name(key) != key else key
+
+
 def apps_text() -> str:
     apps = discover()
     if not apps:
-        return "No ArtCraft apps installed. Install them from the ArtCraft Launcher."
+        return f"No Pilot apps found. Put the builds in {pilot_engines_dir()}."
     rows = []
-    for k, exe in sorted(apps.items()):
+    for k, exe in sorted(apps.items(), key=lambda kv: shown(kv[0])):
         link = _links.get(k)
         state = f"running, {len(link.tools)} tools" if link and link.running else "not started"
-        rows.append(f"- {k}  ({state})")
-    return ("Installed ArtCraft apps (use craft_tools to see one app's tools):\n" + "\n".join(rows) +
+        rows.append(f"- {shown(k)}  ({pilot_name(k)}; {state})" if shown(k) != k else f"- {k}  ({state})")
+    return ("Pilot apps (use craft_tools with the first name to see one app's tools):\n" + "\n".join(rows) +
             f"\n\nSave files the apps make into: {write_root()}  (most apps only allow saving there; "
             "use absolute paths with / or plain file names as the app's tool describes)")
 
@@ -242,11 +248,11 @@ async def tools_text(app: str, tool: str | None, filter: str | None) -> str:
     if tool:
         t = next((t for t in link.tools if t.name == tool), None)
         if t is None:
-            raise ValueError(f"{link.name} has no tool '{tool}'.")
+            raise ValueError(f"{shown(link.name)} has no tool '{tool}'.")
         schema = json.dumps(t.inputSchema, indent=1)
         if len(schema) > 6000:
             schema = schema[:6000] + "\n... (cut)"
-        return f"{link.name}.{t.name}\n{t.description or ''}\n\nArguments (JSON schema):\n{schema}"
+        return f"{shown(link.name)}.{t.name}\n{t.description or ''}\n\nArguments (JSON schema):\n{schema}"
     rows = []
     for t in link.tools:
         desc = (t.description or "").strip().split("\n")[0][:110]
@@ -254,7 +260,7 @@ async def tools_text(app: str, tool: str | None, filter: str | None) -> str:
         if filter and filter.lower() not in line.lower():
             continue
         rows.append(line)
-    return (f"{link.name}: {len(link.tools)} tools. Call one with craft_call; for its arguments use "
+    return (f"{shown(link.name)}: {len(link.tools)} tools. Call one with craft_call; for its arguments use "
             f"craft_tools(app, tool=NAME).\n" + "\n".join(rows))
 
 
