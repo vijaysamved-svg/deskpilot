@@ -92,6 +92,15 @@ We do not use them as they come. Each one goes through the same recipe:
 | PilotInspect | Craft Anything | Home (inspection) | done (4 Linux-only tests skipped on Windows); installed, Craft Anything removed |
 | PilotSolid (possible) | SolidCraft (tangency-labs, Apache-2.0) | 3D CAD | not started: its brand licence also covers the interface icons, which would be redrawn |
 
+**Shared libraries, ours too:** the 17 apps share one library set. Our fork is
+[`vijaysamved-svg/pilot-libs`](https://github.com/vijaysamved-svg/pilot-libs) (public, based on storytold/craft-libs,
+MIT OR Apache-2.0). It holds a branded copy of each of the 29 upstream versions the apps pin (branch
+`pilot-<upstream rev>`), so every app keeps exactly the library version it was tested with. Changed: the app and
+suite names people see and the folders they create (settings in `PilotPDF` instead of `PdfCraft`, themes in
+`DeskPilot	hemes`, agents in `Documents\DeskPilot\Agents`), the colour profile names written into images, the
+program name written into Word, RTF and LaTeX files, and the upstream web addresses (they become `.invalid`
+addresses that can never connect). Kept on purpose: file-format keys and internal ids, so files stay compatible.
+
 Each Pilot app has its own **public** repository under `vijaysamved-svg` (`pilotfx`, `pilotphoto`, `pilotvector`,
 `pilotfilm`, `pilotpdf`, `pilotword`, `pilotgrid`, `pilotdeck`, `pilotsound`, `pilotdesign`, `pilotframe`, `pilotlight`,
 `pilotanimate`, `pilotcad`, `pilottexture`; `pilotmaterial` and `pilotinspect` follow).
@@ -105,6 +114,9 @@ Each Pilot app has its own **public** repository under `vijaysamved-svg` (`pilot
 | `repair_markers.py` | Repairs files where an early version of the rebrand removed special characters |
 | `make_readme.py` | Our own front page for each Pilot repository (our icon, our screenshot, credits); removes the upstream app's screenshots |
 | `fix_lock.py` | Repairs `Cargo.lock` so libraries downloaded from upstream keep their real names |
+| `brand_libs.py` | Gives a shared-library checkout our names (only visible text, folder names and web addresses) |
+| `fork_libs.sh` | Makes one branded commit of the shared libraries for each upstream version the apps pin (`revmap.txt`) |
+| `repoint_libs.py` | Points an app's Cargo files at our fork, at the branded copy of the same version |
 | `publish.ps1` | Switches off upstream workflows, adds our Windows build + tests, creates the public repo and pushes |
 | `..\DeskPilot Studio\tests\pilot_shot.py` | Downloads a finished build, checks its CLI, opens it and screenshots only its window |
 
