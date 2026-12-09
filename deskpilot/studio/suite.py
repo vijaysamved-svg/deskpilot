@@ -32,12 +32,24 @@ class Api:
         self._window = None
         import threading
         self._opening = threading.Lock()   # one Pilot app launch at a time
+        # Build the Ctrl+K command index in the background (a few seconds after an app update; instant when cached),
+        # so the first search does not wait for every app to list its commands.
+        threading.Thread(target=self._warm_index, daemon=True).start()
         self._seen = None
         try:
             r = json.loads(OPEN_REQ.read_text(encoding="utf-8"))
             if r.get("handled") or time.time() - float(r.get("ts", 0)) > 90:   # old or already taken
                 self._seen = r.get("id")
         except (OSError, ValueError):
+            pass
+
+    @staticmethod
+    def _warm_index() -> None:
+        time.sleep(2)                       # after the window has started
+        try:
+            from . import craftlink
+            craftlink.warm()
+        except Exception:  # noqa: BLE001
             pass
 
     # project + shelf

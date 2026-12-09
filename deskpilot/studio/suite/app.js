@@ -339,8 +339,11 @@ const Studio = {
     const list = h('div', { class: 'list', style: { maxHeight: '44vh', overflowY: 'auto', minWidth: '560px' } }), note = h('div', { class: 'hint' }, 'Type to search. Pick a command to run it on a file.');
     let tmo; const find = () => { clearTimeout(tmo); tmo = setTimeout(async () => {
       if (!q.value.trim()) { list.innerHTML = ''; return; }
-      const hits = await this.api('craft_search', q.value, appSel.value ? [appSel.value] : null, 80).catch(() => []); list.innerHTML = '';
-      note.textContent = hits.length ? `${hits.length} commands` : 'No command matched';
+      let hits = await this.api('craft_search', q.value, appSel.value ? [appSel.value] : null, 80).catch(() => []), wider = false;
+      if (!hits.length && appSel.value) { hits = await this.api('craft_search', q.value, null, 80).catch(() => []); wider = hits.length > 0; }   // nothing in this app: look in all
+      list.innerHTML = '';
+      const one = appSel.selectedOptions[0] ? appSel.selectedOptions[0].textContent.replace(/ \(\d+\)$/, '') : '';
+      note.textContent = !hits.length ? 'No command matched' : wider ? `Nothing in ${one}; ${hits.length} commands in other apps` : `${hits.length} commands`;
       for (const c of hits) list.append(h('button', { class: 'tool-item', type: 'button', onclick: () => { $('#modal').hidden = true; this.craftRun(c); } },
         h('i', {}, '⌘'), h('span', {}, h('b', {}, c.title || c.id), h('small', {}, `${c.app_name} · ${c.id}${c.group ? ' · ' + c.group : ''}`)))); }, 160); };
     q.oninput = find; appSel.onchange = find;

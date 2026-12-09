@@ -156,15 +156,42 @@ def _norm(items) -> list[dict]:
     return out
 
 
+_warming = threading.Event()          # set while warm() builds the command index in the background
+
+
+def cached_commands(app: str) -> list[dict] | None:
+    """This app's commands from the index, or None when it has not been built for this build of the app."""
+    try:
+        exe = installed()[app]
+        j = json.loads((INDEX_DIR / f"{app}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, KeyError):
+        return None
+    return j["commands"] if j.get("stamp") == int(exe.stat().st_mtime) and j.get("v") == 2 else None
+
+
+def warm() -> None:
+    """Build the command index of every app that needs it (after an app update), one app at a time."""
+    if _warming.is_set():
+        return
+    _warming.set()
+    try:
+        for app in list(installed()):
+            if cached_commands(app) is None:
+                try:
+                    commands(app)
+                except Exception:  # noqa: BLE001 - one app must not stop the others
+                    pass
+    finally:
+        _warming.clear()
+
+
 def commands(app: str, refresh: bool = False) -> list[dict]:
     exe = installed()[app]
     INDEX_DIR.mkdir(parents=True, exist_ok=True)
     cache = INDEX_DIR / f"{app}.json"
     stamp = int(exe.stat().st_mtime)
-    if cache.exists() and not refresh:
-        j = json.loads(cache.read_text(encoding="utf-8"))
-        if j.get("stamp") == stamp and j.get("v") == 2:
-            return j["commands"]
+    if not refresh and (ready := cached_commands(app)) is not None:
+        return ready
     cmds: list[dict] = []
     for args in (["commands", "--json"], ["commands"]):
         try:
@@ -202,7 +229,9 @@ def search(query: str, apps: list[str] | None = None, limit: int = 60) -> list[d
         if app == "craft-anything":
             continue
         try:
-            for c in commands(app):
+            # While the background index build runs, search the apps that are ready instead of waiting for all.
+            listed = cached_commands(app) if _warming.is_set() else commands(app)
+            for c in listed or []:
                 text = (c["id"] + " " + c.get("title", "") + " " + c.get("group", "")).lower()
                 if all(w in text for w in q):
                     score = sum(3 if w in c["id"].lower() else 1 for w in q) - len(c["id"]) / 200
