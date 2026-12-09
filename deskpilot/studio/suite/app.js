@@ -26,10 +26,32 @@ const deep = (o) => JSON.parse(JSON.stringify(o));
 
 const KIND_EDITOR = { image: 'photo', raw: 'photo', video: 'video', audio: 'audio', pdf: 'pdf', doc: 'docs', sheet: 'sheets' };
 const EXT_EDITOR = { svg: 'vector', dpvector: 'vector', dpvideo: 'video', dpmotion: 'motion', dpaudio: 'audio', dpphoto: 'photo', dpnodes: 'nodes', dp3d: 'model3d', obj: 'model3d', stl: 'model3d' };
-const EDITOR_NAMES = { home: 'Home', photo: 'Photo', vector: 'Design', video: 'Video', motion: 'Motion', nodes: 'Nodes', model3d: '3D', audio: 'Audio', pdf: 'PDF', docs: 'Docs', sheets: 'Sheets' };
+const EDITOR_NAMES = { home: 'Home', photo: 'Photo', vector: 'Design', video: 'Video', motion: 'Motion', nodes: 'Compositing', model3d: '3D & CAD', audio: 'Audio', pdf: 'PDF', docs: 'Documents', sheets: 'Sheets' };
+// The workspaces in the order Home and the + menu list them: [id, what it is for, file types it opens]
+const WORKSPACES = [
+  ['photo', 'Retouch, layers, RAW photos', 'PNG, JPG, RAW'], ['vector', 'Posters, layouts, UI, slides', 'SVG'],
+  ['video', 'Edit, titles, captions', 'MP4, MOV'], ['motion', 'Animation, logo reveals, effects', ''],
+  ['model3d', 'Models, materials, drawings', 'OBJ, STL'], ['audio', 'Record, edit, mix', 'WAV, MP3'],
+  ['pdf', 'Read, edit, sign, OCR', 'PDF'], ['docs', 'Word files, comments, changes', 'DOCX'],
+  ['sheets', 'Excel files, formulas, charts', 'XLSX, CSV'], ['nodes', 'Keying, masks, node graphs', ''],
+];
+const SVGNS = 'http://www.w3.org/2000/svg';
+const appFor = (apps, editor) => (apps || []).filter((a) => a.editor === editor).sort((a, b) => (b.pilot ? 1 : 0) - (a.pilot ? 1 : 0))[0];
+const TOOL_ICONS = {
+  photo: { move: 'move', select: 'marquee', esel: 'ellipse', lasso: 'lasso', plasso: 'polygon', wand: 'wand', crop: 'crop', brush: 'brush', pencil: 'pencil',
+    eraser: 'eraser', fill: 'fill', gradient: 'gradient', clone: 'clone', heal: 'heal', dodge: 'dodge', burn: 'burn', blur: 'blur', sharpen: 'sharpen', smudge: 'smudge', text: 'text', rect: 'rect',
+    ellipse: 'circle', line: 'line', picker: 'pick', zoom: 'zoom', hand: 'hand' },
+  vector: { select: 'move', rect: 'rect', ellipse: 'circle', triangle: 'triangle', star: 'star', line: 'line', pen: 'pen', text: 'text', image: 'image' },
+};
+function icon(name, cls) {   // one of the drawn icons in index.html (#i-<name>)
+  const s = document.createElementNS(SVGNS, 'svg'), u = document.createElementNS(SVGNS, 'use');
+  u.setAttribute('href', '#i-' + name); s.append(u); s.setAttribute('aria-hidden', 'true'); if (cls) s.setAttribute('class', cls); return s;
+}
+const store = { get(k, d) { try { const v = localStorage.getItem('dp.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('dp.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
 
 const Studio = {
-  editors: {}, mounted: {}, primary: 'home', second: null, project: '', shelf: [], mediaBase: '', root: '',
+  editors: {}, mounted: {}, primary: 'home', second: null, project: '', shelf: [], mediaBase: '', root: '', tabs: [], openApps: [],
   register(name, ed) { this.editors[name] = ed; },
 
   async api(name, ...args) {
@@ -64,14 +86,17 @@ const Studio = {
     const st = await this.api('state');
     Object.assign(this, { project: st.project, mediaBase: st.media_base, root: st.folder });
     this.fillProjects(st.projects);
-    $$('#rail button').forEach((b) => b.addEventListener('click', (e) => this.show(b.dataset.view, e.shiftKey)));
     $('#project').onchange = async (e) => { const s = await this.api('set_project', e.target.value); this.project = s.project; this.root = s.folder; this.refreshShelf(true); this.renderHome(); };
     $('#newProject').onclick = async () => {
       const v = await this.ask('New project', [{ key: 'name', label: 'Project name', value: 'New Project' }]);
       if (!v) return; const s = await this.api('set_project', v.name); this.project = s.project; this.root = s.folder; this.fillProjects(s.projects); this.refreshShelf(true);
     };
-    $('#shelfBtn').onclick = () => { $('#app').classList.toggle('noshelf'); this.resized(); };
+    const shelfShown = (on) => { $('#app').classList.toggle('noshelf', !on); $('#shelfBtn').classList.toggle('on', on); store.set('shelf', on); this.resized(); };
+    shelfShown(store.get('shelf', false));
+    $('#shelfBtn').onclick = () => shelfShown($('#app').classList.contains('noshelf'));
+    $('#shelfClose').onclick = () => shelfShown(false);
     $('#splitBtn').onclick = (e) => this.splitMenu(e.currentTarget);
+    $('#oneBtn').onclick = () => { if (this.second) { this.second = null; this.show(this.primary); } };
     $('#craftBtn').onclick = () => this.craftPalette();
     $('#craftApps').onclick = (e) => this.craftAppsMenu(e.currentTarget);
     $('#addFiles').onclick = async () => { await this.api('add_files'); this.refreshShelf(true); };
@@ -85,6 +110,19 @@ const Studio = {
     setInterval(() => this.refreshShelf(false), 2500);
     setInterval(() => this.checkOpenRequests(), 1500);
     setInterval(() => { if (this.primary === 'home') this.renderJobs(); }, 4000);
+    this.pollStatus(); setInterval(() => this.pollStatus(), 5000);
+  },
+  async pollStatus() {   // status bar: memory, open full apps (also the dots on the tabs), agents at work
+    try {
+      const s = await this.api('pilot_status');
+      this.openApps = (s.open || []).map((a) => a.id); this.freeMb = s.free_mb;
+      const mem = $('#sbMem'); mem.textContent = `Memory ${(s.free_mb / 1024).toFixed(1)} GB free`; mem.classList.toggle('low', s.free_mb < s.need_mb);
+      $('#sbApps').textContent = this.openApps.length ? `${this.openApps.length} full app${this.openApps.length > 1 ? 's' : ''} open` : '';
+      this.renderTabs(); if (this.primary === 'home') this.renderPc();
+    } catch (e) { /* bridge busy */ }
+    try { const jobs = await this.api('jobs'); const n = (jobs || []).filter((j) => j.state === 'running').length;
+      $('#sbAgents').textContent = n ? `${n} agent team${n > 1 ? 's' : ''} at work` : ''; } catch (e) { /* none */ }
+    const f = (this.lastFile || {})[this.focusEditor || this.primary]; $('#sbFile').textContent = f ? baseName(f) : '';
   },
   fillProjects(list) {
     const sel = $('#project'); sel.innerHTML = '';
@@ -113,10 +151,46 @@ const Studio = {
     }
     if (!this.mounted[name]) {
       this.mounted[name] = true;
-      if (name === 'home') this.renderHome(); else this.editors[name].mount(el);
+      if (name === 'home') this.renderHome(); else { this.editors[name].mount(el); this.decorate(el, name); }
       if (name !== 'home') this.dropZone(el, name);
     }
     return el;
+  },
+  decorate(el, name) {   // every workspace: the same top bar with Quick / Full (the Pilot app) on the right
+    const map = TOOL_ICONS[name] || {};   // drawn icons in place of the text symbols of the tool column
+    for (const b of el.querySelectorAll('.tools button[data-tool]')) if (map[b.dataset.tool]) { b.textContent = ''; b.append(icon(map[b.dataset.tool])); }
+    const bar = el.querySelector('.bar'); if (!bar) return;
+    bar.classList.add('optbar');
+    const title = bar.querySelector('.title'); if (title) { title.textContent = ''; title.append(icon(name), EDITOR_NAMES[name]); }
+    const quick = h('button', { class: 'on', title: 'Edit here in the Studio' }, 'Quick');
+    const full = h('button', { title: 'Open this file in the full Pilot app, beside the Studio' }, 'Full');
+    this.craftApps().then((apps) => { const a = appFor(apps, name); if (a) { full.textContent = 'Full · ' + a.name; full.dataset.app = a.id; } else full.hidden = true; });
+    quick.onclick = () => { quick.classList.add('on'); full.classList.remove('on'); this.api('pilot_undock').catch(() => {}); };
+    full.onclick = async () => { const apps = await this.craftApps(), a = apps.find((x) => x.id === full.dataset.app); if (!a) return;
+      full.classList.add('on'); quick.classList.remove('on'); await this.pilotOpen(a, (this.lastFile || {})[name]); };
+    bar.append(h('div', { class: 'seg qf', role: 'group', 'aria-label': 'Quick editor or full app' }, quick, full));
+  },
+  renderTabs() {   // Home, then the workspaces opened in this session; a dot marks a workspace whose full app is open
+    const nav = $('#tabs'); if (!nav) return;
+    const open = (this._apps || []).filter((a) => this.openApps.includes(a.id)).map((a) => a.editor);
+    nav.innerHTML = ''; nav.classList.toggle('compact', this.tabs.length > 4);
+    for (const k of ['home', ...this.tabs]) {
+      const on = k === this.primary, second = k === this.second;
+      const t = h('button', { class: 'tab' + (on ? ' on' : '') + (second ? ' second' : ''), title: k === 'home' ? 'Home' : `${EDITOR_NAMES[k]} (Shift-click: side by side)`, 'aria-current': on ? 'page' : null,
+        onclick: (e) => this.show(k, e.shiftKey) }, icon(k), h('span', {}, EDITOR_NAMES[k]));
+      if (open.includes(k)) t.append(h('i', { class: 'dot', title: 'Its full app is open' }));
+      if (k !== 'home') t.append(h('span', { class: 'x', role: 'button', 'aria-label': 'Close ' + EDITOR_NAMES[k], title: 'Close tab',
+        onclick: (e) => { e.stopPropagation(); this.closeTab(k); } }, icon('x')));
+      nav.append(t);
+    }
+    nav.append(h('button', { class: 'tab add', title: 'Open a workspace', 'aria-label': 'Open a workspace', onclick: (e) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      this.menu(r.left, r.bottom + 4, [{ label: 'Open a workspace' }, ...WORKSPACES.map(([k]) => ({ label: EDITOR_NAMES[k], on: () => this.show(k) }))]); } }, icon('plus')));
+  },
+  closeTab(k) {
+    this.tabs = this.tabs.filter((t) => t !== k);
+    if (this.second === k) { this.second = null; this.show(this.primary); return; }
+    if (this.primary === k) this.show(this.tabs[this.tabs.length - 1] || 'home'); else this.renderTabs();
   },
   show(name, asSecond = false) {
     if (asSecond && name !== this.primary) this.second = name;
@@ -127,14 +201,15 @@ const Studio = {
     const a = this.view(this.primary); a.classList.add('show'); a.style.order = 0;
     if (this.second) { const b = this.view(this.second); b.classList.add('show'); b.style.order = 1; }
     $('#main').classList.toggle('split', !!this.second);
-    $$('#rail button').forEach((b) => { b.classList.toggle('on', b.dataset.view === this.primary); b.classList.toggle('second', b.dataset.view === this.second); });
-    $('#splitBtn').classList.toggle('on', !!this.second);
+    for (const k of [this.primary, this.second]) if (k && k !== 'home' && !this.tabs.includes(k)) this.tabs.push(k);
+    this.renderTabs();
+    $('#splitBtn').classList.toggle('on', !!this.second); $('#oneBtn').classList.toggle('on', !this.second);
     this.focusEditor = this.primary;
     if (this.primary === 'home') this.renderHome();
     this.resized();
   },
   splitMenu(anchor) {
-    const items = [{ label: 'Show next to ' + EDITOR_NAMES[this.primary] }];
+    const items = [{ label: this.primary === 'home' ? 'Pick two workspaces' : 'Show next to ' + EDITOR_NAMES[this.primary] }];
     for (const k of Object.keys(EDITOR_NAMES)) if (k !== this.primary && k !== 'home') items.push({ label: EDITOR_NAMES[k], on: () => this.show(k, true) });
     if (this.second) items.push({ label: '— Close side by side', on: () => { this.second = null; this.show(this.primary); } });
     const r = anchor.getBoundingClientRect(); this.menu(r.left - 60, r.bottom + 4, items);
@@ -258,55 +333,68 @@ const Studio = {
   renderHome() {
     const el = this.view('home');
     if (!el.firstChild) {
-      const tiles = [
-        ['photo', '◐', 'Photo', 'Layers, brushes, crop, adjustments, filters, text'],
-        ['vector', '✎', 'Design', 'Illustration, posters, flyers, social posts, slides'],
-        ['video', '▶', 'Video', 'Timeline, cuts, titles, music, fades, export MP4'],
-        ['motion', '✺', 'Motion', 'Keyframed motion graphics, logo reveals, titles'],
-        ['nodes', '⧉', 'Nodes', 'Compositing graph: green screen, masks, blends, picture-in-picture'],
-        ['model3d', '⬢', '3D', 'Model with shapes, extrude and lathe; materials, lights; STL for 3D printing'],
-        ['audio', '♫', 'Audio', 'Multitrack, trim, fades, mix, music beds'],
-        ['pdf', '▦', 'PDF', 'Merge, split, reorder, rotate, notes, compress'],
-        ['docs', '¶', 'Docs', 'Write and format Word documents'],
-        ['sheets', '▥', 'Sheets', 'Spreadsheets with formulas and charts'],
-      ];
       el.append(h('div', { class: 'home' },
-        h('h1', {}, 'Every editing tool in one place'),
-        h('div', { class: 'sub' }, 'Pick a tool, or open any file from the shelf. Files are shared by every tool and by your agents, so a photo you finish here is one click away in the video editor. Shift-click a tool to show it side by side.'),
-        h('div', { class: 'tiles' }, tiles.map(([k, i, t, d]) => h('button', { class: 'tile', onclick: (e) => this.show(k, e.shiftKey) }, h('i', {}, i), h('b', {}, t), h('small', {}, d)))),
-        h('section', {}, h('h2', {}, 'Pilot apps'), h('div', { class: 'sub', style: { marginBottom: '10px' } }, 'The Studio runs on the Pilot apps: our own builds of the best open-source engines, working offline. Their command engines do the heavy work (Ctrl+K searches every command), and each editor can open its file in the full Pilot app.'), h('div', { id: 'crafts', class: 'tiles' })),
-        h('section', {}, h('h2', {}, 'Recent files'), h('div', { id: 'recent', class: 'tiles' })),
-        h('section', {}, h('h2', {}, 'Agent teams'), h('div', { id: 'jobs', class: 'jobs' }, h('div', { class: 'hint' }, 'When you ask your AI for a job, its agents show up here: makers first, then editors, then checkers.')))));
+        h('main', {},
+          h('h1', {}, 'What do you want to make?'),
+          h('p', { class: 'lead' }, 'Every tool is here. Open a file and the right workspace opens. Work in one at a time, or two side by side (Shift-click).'),
+          h('div', { id: 'wsGrid', class: 'ws-grid' }),
+          h('button', { class: 'dropzone', onclick: async () => { await this.api('add_files'); await this.refreshShelf(true); const f = this.shelf[0]; if (f) this.open(f.path); } },
+            icon('open', 'big'), h('span', {}, h('b', {}, 'Open any file'), ' — PDF, Word, Excel, photos, RAW, video, audio, SVG, 3D…', h('small', {}, 'It is added to this project and opens in the right workspace. You can drag files from the Files panel onto any workspace too.'))),
+          h('div', { class: 'sec' }, h('h2', {}, 'Recent'), h('button', { class: 'linkish', onclick: () => $('#shelfBtn').click() }, 'All files')),
+          h('div', { id: 'recent', class: 'recent' })),
+        h('aside', { class: 'home-side' },
+          h('h2', {}, 'Agents at work'),
+          h('div', { id: 'jobs', class: 'jobs' }, h('div', { class: 'hint' }, 'When you ask your AI for a job, its agents show up here while they work: makers, then editors, then checkers.')),
+          h('h2', {}, 'This PC'),
+          h('div', { id: 'pcInfo', class: 'pc' }))));
     }
-    this.renderRecent(); this.renderJobs(); this.renderCrafts();
+    this.renderWorkspaces(); this.renderRecent(); this.renderJobs(); this.renderPc();
   },
-  async renderCrafts() {
-    const box = $('#crafts'); if (!box || box.dataset.done) return; const apps = await this.craftApps(); box.innerHTML = ''; box.dataset.done = '1';
-    for (const a of apps) box.append(h('button', { class: 'tile', onclick: () => this.pilotOpen(a), title: 'Open ' + a.name + ' beside the Studio' }, h('b', {}, a.name), h('small', {}, a.about),
-      h('small', {}, `${a.commands ? a.commands.toLocaleString() + ' commands · ' : ''}backs ${EDITOR_NAMES[a.editor] || 'Home'}`)));
+  async renderWorkspaces() {
+    const box = $('#wsGrid'); if (!box) return;
+    const apps = await this.craftApps(); box.innerHTML = '';
+    for (const [k, about, types] of WORKSPACES) {
+      const a = appFor(apps, k);
+      box.append(h('button', { class: 'ws-card', onclick: (e) => this.show(k, e.shiftKey), title: `Open ${EDITOR_NAMES[k]}${types ? ' (' + types + ')' : ''}. Shift-click: side by side.` },
+        h('span', { class: 'ws-ic' }, icon(k)), h('b', {}, EDITOR_NAMES[k]), h('span', { class: 'ws-about' }, about),
+        h('em', {}, h('span', {}, types || 'Studio file'), a ? h('span', { title: 'Its full app, one click away inside the workspace' }, 'Full: ' + a.name) : '')));
+    }
+  },
+  renderPc() {
+    const box = $('#pcInfo'); if (!box) return; const mb = this.freeMb;
+    box.innerHTML = '';
+    if (mb == null) return box.append(h('div', { class: 'hint' }, 'Checking memory…'));
+    const pct = Math.max(4, Math.min(100, mb / 3900 * 100)), room = Math.floor(mb / 700);
+    box.append(h('div', { class: 'pc-row' }, h('span', {}, 'Memory free'), h('b', {}, (mb / 1024).toFixed(1) + ' GB')),
+      h('div', { class: 'meter' + (mb < 700 ? ' low' : '') }, h('i', { style: { width: pct + '%' } })),
+      h('div', { class: 'hint' }, room ? `Room for ${room} more full app${room > 1 ? 's' : ''}. ` : 'No room for a full app right now. ',
+        'When memory runs low, the Studio closes the full apps it opened (each asks to save first).'),
+      h('div', { class: 'pc-row' }, h('span', {}, 'Full apps open'), h('b', {}, String(this.openApps.length))));
   },
   renderRecent() {
     const r = $('#recent'); if (!r) return; r.innerHTML = '';
-    const items = this.shelf.slice(0, 8);
-    if (!items.length) r.append(h('div', { class: 'hint' }, 'Nothing in this project yet.'));
+    const items = this.shelf.slice(0, 6);
+    if (!items.length) r.append(h('div', { class: 'hint' }, 'Nothing in this project yet. Open a file, or make something in a workspace.'));
     for (const a of items) r.append(this.card(a));
   },
-  async renderJobs() {
+  async renderJobs() {   // agent teams: the latest three, each with its progress and who is doing what
     const box = $('#jobs'); if (!box) return;
     let jobs = []; try { jobs = await this.api('jobs'); } catch (e) { return; }
     if (!jobs.length) return;
     box.innerHTML = '';
-    for (const j of jobs) {
-      const stages = {};
-      for (const a of j.agents || []) (stages[a.stage || 1] = stages[a.stage || 1] || []).push(a);
-      box.append(h('div', { class: 'job' }, h('b', {}, j.title || j.id), ' ', h('span', { class: 'st-' + j.status }, j.status),
-        h('div', { class: 'stages' }, Object.entries(stages).map(([s, list]) => h('div', { class: 'stagebox' }, `Stage ${s}: `,
-          list.map((a) => h('span', { class: 'st-' + a.status }, ` ${a.role || a.name} (${a.status})`)))))));
+    const word = { running: 'working', done: 'done', failed: 'failed', cancelled: 'stopped', waiting: 'waiting' };
+    for (const j of jobs.slice(0, 3)) {
+      const agents = j.agents || [], done = agents.filter((a) => a.state === 'done').length;
+      const roles = {}; for (const a of agents) roles[a.role || 'agent'] = (roles[a.role || 'agent'] || 0) + 1;
+      const now = agents.find((a) => a.state === 'running');
+      box.append(h('div', { class: 'job' },
+        h('div', { class: 'job-head' }, h('b', {}, j.title || j.id), h('span', { class: 'st-' + j.state }, word[j.state] || j.state || '')),
+        h('div', { class: 'meter' }, h('i', { style: { width: (agents.length ? done / agents.length * 100 : 0) + '%' } })),
+        h('div', { class: 'hint' }, `${done}/${agents.length} agents · ` + Object.entries(roles).map(([r, n]) => `${n} ${r}${n > 1 ? 's' : ''}`).join(', ') + (now ? ` · now: ${now.name}` : ''))));
     }
   },
-
   // ---------------------------------------------------------------- Craft engine: the 18 Craft apps as the Studio's skeleton
-  async craftApps() { if (!this._craft) this._craft = this.api('craft_summary').catch(() => []); return this._craft; },
+  async craftApps() { if (!this._craft) this._craft = this.api('craft_summary').catch(() => []).then((a) => (this._apps = a || [])); return this._craft; },
   async pilotOpen(a, file) {   // a Pilot app inside the Studio: memory guard, open, dock beside the Studio
     this._pilotBusy = this._pilotBusy || new Set();
     if (this._pilotBusy.has(a.id)) return this.toast(`${a.name} is already opening…`);
