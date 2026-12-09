@@ -1,6 +1,6 @@
 # DeskPilot Studio: the whole project, explained
 
-Last updated: 2 December 2026. Owner: vijaysamved-svg. This repository is private; the Pilot app repositories are public (their licence allows it, and public builds are free).
+Last updated: 9 December 2026. Owner: vijaysamved-svg. This repository is private; the Pilot app repositories are public (their licence allows it, and public builds are free).
 
 ## 1. The goal, in one paragraph
 
@@ -71,23 +71,23 @@ We do not use them as they come. Each one goes through the same recipe:
    only when its build and tests pass.
 5. **Connect** it to the Studio, the Ctrl+K palette and the agent teams.
 
-| Our app | Based on | Backs the editor | Status (4 Dec 2026) |
+| Our app | Based on | Backs the editor | Status (9 Dec 2026) |
 |---|---|---|---|
-| PilotPhoto | PhotoCraft | Photo | done: all tests pass; Studio uses it |
-| PilotVector | VectorCraft | Design | built, in use; 35 tests to fix |
+| PilotPhoto | PhotoCraft | Photo | done: all tests pass (translations fixed); Studio uses it |
+| PilotVector | VectorCraft | Design | built, in use; last fixes testing (format id, Windows test paths, user links open) |
 | PilotFilm | FilmCraft | Video | done: all tests pass; installed, FilmCraft removed |
-| PilotFX | EffectCraft | Motion | built, in use; 7 GPU/UI tests to fix |
-| PilotPDF | PdfCraft | PDF | built, in use; 5 tests to fix |
-| PilotWord | WordCraft | Docs | built, in use; 1 test to fix |
+| PilotFX | EffectCraft | Motion | done: all tests pass (GPU tests skip on the build machine); Studio uses it |
+| PilotPDF | PdfCraft | PDF | built, in use; translations fixed; 1 screen test re-checking |
+| PilotWord | WordCraft | Docs | done: all tests pass; Studio uses it |
 | PilotGrid | GridCraft | Sheets | done (Arabic caret: known Windows issue); installed, GridCraft removed |
 | PilotDeck | DeckCraft | Design (slides) | done: all tests pass; installed, DeckCraft removed |
 | PilotSound | SoundCraft | Audio | done: all tests pass; installed, SoundCraft removed |
-| PilotDesign | DesignCraft | Design (page layout) | built, in use; 3 tests to fix |
+| PilotDesign | DesignCraft | Design (page layout) | done: all tests pass; Studio uses it |
 | PilotFrame | FigCraft | Design (interfaces) | done: all tests pass; Studio uses it |
 | PilotLight | LightCraft | Photo (library, RAW) | done: all tests pass; installed, LightCraft removed |
 | PilotAnimate | AniCraft | Motion (2D animation) | done: all tests pass |
 | PilotCAD | CADCraft | 3D (2D CAD) | done: all tests pass |
-| PilotTexture | TextureCraft | 3D (texturing) | built; 6 updater tests to fix |
+| PilotTexture | TextureCraft | 3D (texturing) | done: all tests pass |
 | PilotMaterial | MaterialCraft | 3D (materials) | done: all tests pass; installed, MaterialCraft removed |
 | PilotInspect | Craft Anything | Home (inspection) | done (4 Linux-only tests skipped on Windows); installed, Craft Anything removed |
 | PilotSolid (possible) | SolidCraft (tangency-labs, Apache-2.0) | 3D CAD | not started: its brand licence also covers the interface icons, which would be redrawn |
@@ -125,6 +125,15 @@ file), PilotInspect's referer to its upstream repository. Kept as optional: Pilo
 assistant and PilotFrame's collaboration, which connect only to a service the user picks with their own key and
 never to the original authors. Web addresses that remain in the code are comments, documentation or test data:
 they never connect.
+
+### 3.3 Fixes found by testing (December 2026)
+
+- Translations: the shared language files store each sentence by its original wording ("About PdfCraft"). Each
+  build now gives them our app names first, so renamed sentences are translated again (PDF, Photo, Word, CAD, Texture).
+- PilotVector: help texts named the native file format "pilotvector", which the app refuses; it is "vectorcraft".
+  Links a person puts in their own document, and plug-in help pages, open again; only the app's own web links stay off.
+- Tests that expected removed parts (Discord button, online updater) now check that they are gone.
+- Windows-only differences in the upstream tests (button order, `\?\` paths, 8.3 temp folder) handled.
 
 ## 4. Other open-source parts we use
 
