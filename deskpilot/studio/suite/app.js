@@ -111,11 +111,14 @@ const Studio = {
     setInterval(() => this.checkOpenRequests(), 1500);
     setInterval(() => { if (this.primary === 'home') this.renderJobs(); }, 4000);
     this.pollStatus(); setInterval(() => this.pollStatus(), 5000);
+    const watch = new MutationObserver(() => this.placeEmbeds());   // menus and dialogs show above full apps
+    for (const id of ['menu', 'modal']) watch.observe(document.getElementById(id), { attributes: true, attributeFilter: ['hidden'] });
   },
   async pollStatus() {   // status bar: memory, open full apps (also the dots on the tabs), agents at work
     try {
       const s = await this.api('pilot_status');
       this.openApps = (s.open || []).map((a) => a.id); this.freeMb = s.free_mb;
+      for (const [name, id] of Object.entries(this.full || {})) if (!this.openApps.includes(id) && !(this._pilotBusy || new Set()).has(id)) this.fullOff(name);
       const mem = $('#sbMem'); mem.textContent = `Memory ${(s.free_mb / 1024).toFixed(1)} GB free`; mem.classList.toggle('low', s.free_mb < s.need_mb);
       $('#sbApps').textContent = this.openApps.length ? `${this.openApps.length} full app${this.openApps.length > 1 ? 's' : ''} open` : '';
       this.renderTabs();
@@ -162,13 +165,50 @@ const Studio = {
     const bar = el.querySelector('.bar'); if (!bar) return;
     bar.classList.add('optbar');
     const title = bar.querySelector('.title'); if (title) { title.textContent = ''; title.append(icon(name), EDITOR_NAMES[name]); }
-    const quick = h('button', { class: 'on', title: 'Edit here in the Studio' }, 'Quick');
-    const full = h('button', { title: 'Open this file in the full Pilot app, beside the Studio' }, 'Full');
+    const quick = h('button', { class: 'on', title: 'Edit here with the quick editor' }, 'Quick');
+    const full = h('button', { title: 'The full app, inside this workspace' }, 'Full');
     this.craftApps().then((apps) => { const a = appFor(apps, name); if (a) { full.textContent = 'Full · ' + a.name; full.dataset.app = a.id; } else full.hidden = true; });
-    quick.onclick = () => { quick.classList.add('on'); full.classList.remove('on'); this.api('pilot_undock').catch(() => {}); };
-    full.onclick = async () => { const apps = await this.craftApps(), a = apps.find((x) => x.id === full.dataset.app); if (!a) return;
-      full.classList.add('on'); quick.classList.remove('on'); await this.pilotOpen(a, (this.lastFile || {})[name]); };
+    quick.onclick = () => this.fullOff(name);
+    full.onclick = async () => { const apps = await this.craftApps(), a = apps.find((x) => x.id === full.dataset.app); if (a) this.fullOn(name, a); };
     bar.append(h('div', { class: 'seg qf', role: 'group', 'aria-label': 'Quick editor or full app' }, quick, full));
+    el.append(h('div', { class: 'embed-host' }, h('div', { class: 'embed-wait' }, h('b', {}, 'Opening the full app…'), h('span', {}, 'It opens right here, inside the Studio.'))));
+  },
+  // ---------------------------------------------------------------- one window: full Pilot apps inside their workspace
+  embedRect(name) {   // the workspace area under its options bar, in the window's pixels
+    const host = $(`#view-${name} .embed-host`); if (!host || !host.offsetWidth) return null;
+    const r = host.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    return [Math.round(r.left * d), Math.round(r.top * d), Math.round(r.width * d), Math.round(r.height * d)];
+  },
+  setQF(name, isFull) { const bar = $(`#view-${name} .qf`); if (!bar) return; const [q, f] = bar.querySelectorAll('button'); q.classList.toggle('on', !isFull); f.classList.toggle('on', isFull); },
+  async fullOn(name, a) {
+    this.full = this.full || {}; this._pilotBusy = this._pilotBusy || new Set();
+    if (this._pilotBusy.has(a.id)) return; this._pilotBusy.add(a.id);   // first: the status check must not undo an app that is still starting
+    if (this.primary !== name && this.second !== name) this.show(name);
+    const el = this.view(name); el.classList.add('full'); this.setQF(name, true); this.full[name] = a.id;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    let r; try { r = await this.run('Opening ' + a.name, () => this.api('pilot_embed', a.id, (this.lastFile || {})[name] || null, this.embedRect(name))); }
+    catch (e) { r = null; } finally { this._pilotBusy.delete(a.id); }
+    if (!r || r.ok === false || r.error || !r.embedded) {
+      delete this.full[name]; el.classList.remove('full'); this.setQF(name, false);
+      if (r && r.error) this.toast(r.error, true); else if (r && r.window) this.toast(`${a.name} opened in its own window`);
+      return;
+    }
+    this.full[name] = a.id; el.classList.add('full'); this.setQF(name, true);
+    const closed = (r.closed || []).length ? ` To make room, ${r.closed.join(', ')} was closed.` : '';
+    if (closed) this.toast(closed.trim());
+    this.placeEmbeds(); this.pollStatus();
+  },
+  fullOff(name, close = false) {   // Quick: hide the full app (it stays open, back in an instant); close: ask it to close
+    const el = $(`#view-${name}`); if (el) el.classList.remove('full'); this.setQF(name, false);
+    const id = (this.full || {})[name]; if (!id) return; delete this.full[name];
+    (close ? this.api('pilot_release', id, true) : this.api('pilot_place', id, null)).catch(() => {});
+  },
+  placeEmbeds() {   // each full app where its workspace is shown; hidden behind other tabs, menus and dialogs
+    const cover = !$('#menu').hidden || !$('#modal').hidden;
+    for (const [name, id] of Object.entries(this.full || {})) {
+      const shown = (name === this.primary || name === this.second) && !cover;
+      this.api('pilot_place', id, shown ? this.embedRect(name) : null).then((r) => { if (r && r.gone) this.fullOff(name); }).catch(() => {});
+    }
   },
   renderTabs() {   // Home, then the workspaces opened in this session; a dot marks a workspace whose full app is open
     const nav = $('#tabs'); if (!nav) return;
@@ -188,6 +228,7 @@ const Studio = {
       this.menu(r.left, r.bottom + 4, [{ label: 'Open a workspace' }, ...WORKSPACES.map(([k]) => ({ label: EDITOR_NAMES[k], on: () => this.show(k) }))]); } }, icon('plus')));
   },
   closeTab(k) {
+    if ((this.full || {})[k]) this.fullOff(k, true);
     this.tabs = this.tabs.filter((t) => t !== k);
     if (this.second === k) { this.second = null; this.show(this.primary); return; }
     if (this.primary === k) this.show(this.tabs[this.tabs.length - 1] || 'home'); else this.renderTabs();
@@ -206,7 +247,7 @@ const Studio = {
     $('#splitBtn').classList.toggle('on', !!this.second); $('#oneBtn').classList.toggle('on', !this.second);
     this.focusEditor = this.primary;
     if (this.primary === 'home') this.renderHome();
-    this.resized();
+    this.resized(); this.placeEmbeds && requestAnimationFrame(() => this.placeEmbeds());
   },
   splitMenu(anchor) {
     const items = [{ label: this.primary === 'home' ? 'Pick two workspaces' : 'Show next to ' + EDITOR_NAMES[this.primary] }];
@@ -214,7 +255,7 @@ const Studio = {
     if (this.second) items.push({ label: '— Close side by side', on: () => { this.second = null; this.show(this.primary); } });
     const r = anchor.getBoundingClientRect(); this.menu(r.left - 60, r.bottom + 4, items);
   },
-  resized() { clearTimeout(this._rz); this._rz = setTimeout(() => { for (const k of [this.primary, this.second]) { const ed = this.editors[k]; ed && ed.resize && ed.resize(); } }, 60); },
+  resized() { clearTimeout(this._rz); this._rz = setTimeout(() => { for (const k of [this.primary, this.second]) { const ed = this.editors[k]; ed && ed.resize && ed.resize(); } this.placeEmbeds(); }, 60); },
 
   // ---------------------------------------------------------------- open & send files
   editorFor(path, kind) { return EXT_EDITOR[extOf(path)] || KIND_EDITOR[kind || this.kindOf(path)] || null; },
@@ -264,6 +305,10 @@ const Studio = {
   async checkOpenRequests() {
     try { const r = await this.api('pending_open');
       if (r && r.editor === 'selftest') { await this.selfTest(r.project || 'Engine Test'); return; }
+      if (r && r.editor && r.editor.startsWith('full:')) {   // open a file (or nothing) in a workspace's full app, inside the Studio
+        const ws = r.editor.slice(5), a = appFor(await this.craftApps(), ws); if (!a) return;
+        if (r.path) { this.lastFile = this.lastFile || {}; this.lastFile[ws] = r.path; }
+        await this.fullOn(ws, a); return; }
       if (r && r.path) { this.refreshShelf(true); await this.open(r.path, r.editor || undefined); } } catch (e) { /* ignore */ }
   },
   // save helper: ask for a name inside the project, return the result of fn(name)
@@ -396,7 +441,8 @@ const Studio = {
   },
   // ---------------------------------------------------------------- Craft engine: the 18 Craft apps as the Studio's skeleton
   async craftApps() { if (!this._craft) this._craft = this.api('craft_summary').catch(() => []).then((a) => (this._apps = a || [])); return this._craft; },
-  async pilotOpen(a, file) {   // a Pilot app inside the Studio: memory guard, open, dock beside the Studio
+  async pilotOpen(a, file) {   // a Pilot app inside the Studio: in its workspace when it has one, else docked beside it
+    if (a.editor && a.editor !== 'home' && EDITOR_NAMES[a.editor]) { if (file) { this.lastFile = this.lastFile || {}; this.lastFile[a.editor] = file; } return this.fullOn(a.editor, a); }
     this._pilotBusy = this._pilotBusy || new Set();
     if (this._pilotBusy.has(a.id)) return this.toast(`${a.name} is already opening…`);
     this._pilotBusy.add(a.id);

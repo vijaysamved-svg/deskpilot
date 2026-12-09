@@ -15,7 +15,7 @@ from ctypes import wintypes
 
 import psutil
 
-NEED_MB = 700          # free memory one Pilot app needs to start reliably (window + graphics memory)
+NEED_MB = int(os.environ.get("DESKPILOT_PILOT_NEED_MB", "700"))   # free memory one Pilot app needs (window + graphics memory); tests may lower it
 PANEL = 440            # the Studio's width while an app is docked
 
 user32 = ctypes.windll.user32
@@ -73,7 +73,7 @@ def make_room(keep: str, need: int = NEED_MB) -> dict:
         pids = _pids(program)
         if not pids:
             continue
-        for _, hwnd in _windows(pids):
+        for hwnd in windows_of(program):
             user32.PostMessageW(hwnd, WM_CLOSE, 0, 0)
         for _ in range(30):                      # up to 15 s: the app may ask to save first
             time.sleep(0.5)
@@ -124,6 +124,107 @@ def undock(studio_hwnd: int | None = None) -> bool:
     return True
 
 
+def dark_title_bar(hwnd: int, caption: str = "#212226", text: str = "#e9e9ec") -> bool:
+    """Windows 11: the title bar in the Studio's own colours (dark mode, caption and text colour, border).
+    Keeps the real Windows frame, so snapping, resizing and rounded corners keep working. Older Windows: dark mode only."""
+    dwm = ctypes.windll.dwmapi
+    def rgb(c: str) -> int:
+        c = c.lstrip("#")
+        return int(c[4:6], 16) << 16 | int(c[2:4], 16) << 8 | int(c[0:2], 16)   # COLORREF is 0x00BBGGRR
+    ok = True
+    for attr, value in ((20, 1), (34, rgb(caption)), (35, rgb(caption)), (36, rgb(text))):  # dark mode, border, caption, text
+        v = ctypes.c_int(value)
+        ok &= dwm.DwmSetWindowAttribute(wintypes.HWND(hwnd), attr, ctypes.byref(v), ctypes.sizeof(v)) == 0
+    return ok
+
+
+def set_icon(hwnd: int, ico: str) -> bool:
+    """The DeskPilot icon on the window's title bar and taskbar button."""
+    user32.LoadImageW.restype = wintypes.HANDLE
+    user32.LoadImageW.argtypes = [wintypes.HINSTANCE, wintypes.LPCWSTR, wintypes.UINT, ctypes.c_int, ctypes.c_int, wintypes.UINT]
+    user32.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    ok = False
+    for which, size in ((1, 32), (0, 16)):                       # ICON_BIG, ICON_SMALL
+        h = user32.LoadImageW(None, ico, 1, size, size, 0x0010)   # IMAGE_ICON, LR_LOADFROMFILE
+        if h:
+            user32.SendMessageW(hwnd, 0x0080, which, h)            # WM_SETICON
+            ok = True
+    return ok
+
+
 def running(programs: list[str]) -> list[str]:
     """Which of `programs` are open now."""
     return [p.removesuffix(".exe") for p in programs if _pids(p)]
+
+
+# ------------------------------------------------------------------ one window: a Pilot app inside the Studio window
+GWL_STYLE = -16
+WS_CHILD, WS_POPUP, WS_CLIPSIBLINGS, WS_CLIPCHILDREN = 0x40000000, 0x80000000, 0x04000000, 0x02000000
+WS_FRAME = 0x00C00000 | 0x00040000 | 0x00020000 | 0x00010000 | 0x00080000   # caption, sizing frame, min, max, system menu
+SWP_NOZORDER, SWP_FRAMECHANGED, SWP_SHOWWINDOW, SWP_NOACTIVATE = 0x0004, 0x0020, 0x0040, 0x0010
+SW_HIDE, SW_SHOW = 0, 5
+user32.GetWindowLongPtrW.restype = ctypes.c_ssize_t
+user32.GetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int]
+user32.SetWindowLongPtrW.restype = ctypes.c_ssize_t
+user32.SetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_ssize_t]
+user32.SetParent.restype = wintypes.HWND
+user32.SetParent.argtypes = [wintypes.HWND, wintypes.HWND]
+_embedded: dict[int, int] = {}          # app window -> its own style before it was placed in the Studio
+
+
+def embed(app_hwnd: int, rect: tuple[int, int, int, int] | None, studio_hwnd: int | None = None) -> bool:
+    """Place a Pilot app's window inside the Studio window, as a child without its own frame.
+    rect = (x, y, width, height) in the Studio's client pixels; None keeps it hidden until place()."""
+    studio_hwnd = studio_hwnd or studio_window()
+    if not (app_hwnd and studio_hwnd):
+        return False
+    style = user32.GetWindowLongPtrW(app_hwnd, GWL_STYLE)
+    _embedded.setdefault(app_hwnd, style)
+    user32.ShowWindow(app_hwnd, SW_RESTORE)
+    user32.SetWindowLongPtrW(app_hwnd, GWL_STYLE, (style & ~(WS_POPUP | WS_FRAME)) | WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN)
+    user32.SetParent(app_hwnd, studio_hwnd)
+    # the Studio's web view must not paint over its new child
+    sty = user32.GetWindowLongPtrW(studio_hwnd, GWL_STYLE)
+    user32.SetWindowLongPtrW(studio_hwnd, GWL_STYLE, sty | WS_CLIPCHILDREN)
+    return place(app_hwnd, rect)
+
+
+def place(app_hwnd: int, rect: tuple[int, int, int, int] | None) -> bool:
+    """Move an embedded app to rect (Studio client pixels) on top of the web view, or hide it (None)."""
+    if not app_hwnd or not user32.IsWindow(app_hwnd):
+        return False
+    if rect is None:
+        user32.ShowWindow(app_hwnd, SW_HIDE)
+        return True
+    x, y, w, h = (int(v) for v in rect)
+    ok = bool(user32.SetWindowPos(app_hwnd, 0, x, y, max(1, w), max(1, h), SWP_FRAMECHANGED | SWP_SHOWWINDOW))   # 0 = HWND_TOP
+    user32.SetFocus(app_hwnd)
+    return ok
+
+
+def release(app_hwnd: int) -> bool:
+    """Give an embedded app its own window back (frame and all), maximized."""
+    style = _embedded.pop(app_hwnd, None)
+    if style is None or not user32.IsWindow(app_hwnd):
+        return False
+    user32.SetParent(app_hwnd, None)
+    user32.SetWindowLongPtrW(app_hwnd, GWL_STYLE, style)
+    user32.SetWindowPos(app_hwnd, 0, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_SHOWWINDOW | 0x0001 | 0x0002)   # keep size and place
+    user32.ShowWindow(app_hwnd, SW_MAXIMIZE)
+    return True
+
+
+def embedded_windows() -> list[int]:
+    return [h for h in _embedded if user32.IsWindow(h)]
+
+
+def _pid_of(hwnd: int) -> int:
+    pid = wintypes.DWORD()
+    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    return pid.value
+
+
+def windows_of(program: str) -> list[int]:
+    """The windows of a Pilot app: its own (largest first) and, when it lives inside the Studio, that one."""
+    pids = _pids(program)
+    return [h for _, h in _windows(pids)] + [h for h in embedded_windows() if _pid_of(h) in pids]

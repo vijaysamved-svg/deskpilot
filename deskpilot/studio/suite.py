@@ -277,9 +277,9 @@ class Api:
         program = exe.stem.removesuffix("-cli") + ".exe"
         # Already open: bring it back and dock it, never start a second copy (12 copies at once ran the PC
         # out of memory). With a file, the app itself receives it (single-instance apps hand it over).
-        existing = pilotdock._windows(pilotdock._pids(program))
+        existing = pilotdock.windows_of(program)
         if existing and not path:
-            hwnd = existing[0][1]
+            hwnd = existing[0]
             pilotdock.note_opened(program)
             docked = dock and pilotdock.dock(hwnd)
             return {"ok": True, "app": craftlink.name_of(app), "docked": docked, "free_mb": pilotdock.free_mb(), "closed": [], "window": True, "reused": True}
@@ -302,6 +302,49 @@ class Api:
         hwnd = pilotdock.wait_window(program)
         docked = bool(hwnd) and dock and pilotdock.dock(hwnd)
         return {**r, "docked": docked, "free_mb": room["free_mb"], "closed": room["closed"], "window": bool(hwnd)}
+
+    # One window: a Pilot app inside the Studio, in the workspace area (rect in the Studio's client pixels)
+    @_safe
+    def pilot_embed(self, app, path=None, rect=None):
+        from . import craftlink, pilotdock
+        program = craftlink.installed()[app].stem.removesuffix("-cli") + ".exe"
+        self._embeds = getattr(self, "_embeds", {})
+        hwnd = self._embeds.get(app)
+        if hwnd and pilotdock.user32.IsWindow(hwnd) and not path:     # already inside: just show it
+            pilotdock.place(hwnd, rect)
+            return {"ok": True, "app": craftlink.name_of(app), "embedded": True, "reused": True, "free_mb": pilotdock.free_mb(), "closed": []}
+        r = self.pilot_open(app, path, False)
+        if not r or r.get("ok") is False or r.get("error"):
+            return r
+        wins = pilotdock.windows_of(program)
+        hwnd = wins[0] if wins else pilotdock.wait_window(program, 30)
+        if not hwnd:
+            return {**r, "embedded": False}
+        ok = pilotdock.embed(hwnd, rect)
+        if ok:
+            self._embeds[app] = hwnd
+        return {**r, "embedded": ok}
+
+    @_safe
+    def pilot_place(self, app, rect=None):
+        """Show an embedded app at rect, or hide it (rect None) while another workspace is in front."""
+        from . import pilotdock
+        hwnd = getattr(self, "_embeds", {}).get(app)
+        if not hwnd or not pilotdock.user32.IsWindow(hwnd):
+            getattr(self, "_embeds", {}).pop(app, None)
+            return {"ok": False, "gone": True}
+        return {"ok": pilotdock.place(hwnd, rect)}
+
+    @_safe
+    def pilot_release(self, app, close=False):
+        """Give the app its own window back, or ask it to close (it can still ask to save)."""
+        from . import pilotdock
+        hwnd = getattr(self, "_embeds", {}).pop(app, None)
+        if not hwnd or not pilotdock.user32.IsWindow(hwnd):
+            return {"ok": False}
+        if close:
+            return {"ok": bool(pilotdock.user32.PostMessageW(hwnd, pilotdock.WM_CLOSE, 0, 0))}
+        return {"ok": pilotdock.release(hwnd)}
 
     @_safe
     def pilot_undock(self):
@@ -397,11 +440,16 @@ def main() -> None:
     if "--browser" in sys.argv:
         return serve_browser()
     import webview
+    try:   # its own taskbar button and icon (not Python's)
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("DeskPilot.Studio")
+    except Exception:  # noqa: BLE001
+        pass
     api = Api()
     port = E.start_server()
     l, t, r, b = core.work_area()
     win = webview.create_window("DeskPilot Studio", url=f"http://127.0.0.1:{port}/ui/index.html", js_api=api,
-                                x=l, y=t, width=r - l, height=b - t, min_size=(900, 600), background_color="#0e1014")
+                                x=l, y=t, width=r - l, height=b - t, min_size=(900, 600), background_color="#18191c")
     api._window = win
 
     def shown():
@@ -409,6 +457,14 @@ def main() -> None:
             win.restore()
             win.move(l, t)
             win.resize(r - l, b - t)
+        except Exception:  # noqa: BLE001
+            pass
+        try:   # the title bar in the Studio's colours, so it reads as one dark desktop app
+            from . import pilotdock
+            hwnd = pilotdock.studio_window()
+            if hwnd:
+                pilotdock.dark_title_bar(hwnd)
+                pilotdock.set_icon(hwnd, str(pathlib.Path(__file__).with_name("suite") / "deskpilot.ico"))
         except Exception:  # noqa: BLE001
             pass
 

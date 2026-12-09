@@ -341,3 +341,11 @@ svg.wires .wire.temp { stroke: var(--accent); stroke-dasharray: 6 4; }
 .job { display: flex; flex-direction: column; gap: 6px; }
 .job-head { display: flex; justify-content: space-between; gap: 8px; }
 .job-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* one window: a full Pilot app inside its workspace */
+.embed-host { display: none; }
+.view.full > *:not(.optbar):not(.embed-host) { display: none !important; }
+.view.full > .embed-host { display: grid; flex: 1; place-items: center; background: var(--stage); min-height: 0; }
+.embed-wait { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); }
+.embed-wait b { color: var(--text); font-weight: 600; }
+.embed-wait::before { content: ""; width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--accent); border-top-color: transparent; animation: spin .8s linear infinite; margin-bottom: 6px; }
