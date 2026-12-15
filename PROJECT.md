@@ -7,7 +7,7 @@ Last updated: 9 December 2026. Owner: vijaysamved-svg. This repository is privat
 One Windows desktop app, **DeskPilot Studio**, with **every creative and office tool in one dashboard**: photo,
 design, video, motion graphics, compositing, 3D, audio, PDF, Word and Excel. It is built from the **best
 open-source tools**, each one **made fully ours** (our name and icon, works offline, no outside services,
-no dependence on anyone's website, Discord or update server), **combined** so they work together, and
+no dependence on anyone's website, community chat or update server), **combined** so they work together, and
 **tested** so it is reliable with no hidden bugs. AI agent teams (makers, editors, checkers) can drive
 every tool through **DeskPilot**, our MCP server, while you watch or work side by side.
 
@@ -63,7 +63,7 @@ We do not use them as they come. Each one goes through the same recipe:
 
 1. **Choose**: open source with a permissive licence only.
 2. **Make it ours**: our name and icon; the ArtCraft names and logos removed (their brand licence
-   requires this for modified versions); no Discord, website, "more apps" or feedback links; no update
+   requires this for modified versions); no community chat, website, "more apps" or feedback links; no update
    checks; no online services; works fully offline.
 3. **Keep what the licence asks**: their copyright lines, LICENSE files and authorship records stay,
    with a plain "based on ... by the ArtCraft team" note. Nothing claims their work as ours.
@@ -124,7 +124,7 @@ Each Pilot app has its own **public** repository under `vijaysamved-svg` (`pilot
 
 | | PilotFX | PilotPhoto | PilotVector | PilotFilm | PilotPDF |
 |---|---|---|---|---|---|
-| Discord button / card removed | yes | yes | yes | yes | yes |
+| Community chat button / card removed | yes | yes | yes | yes | yes |
 | Website / GitHub / feedback links removed | yes | yes | yes | yes | yes |
 | "More apps" / community footer removed | yes | yes | (none) | yes | yes |
 | Online update check off | yes | yes | yes | yes | yes |
@@ -144,7 +144,7 @@ they never connect.
   build now gives them our app names first, so renamed sentences are translated again (PDF, Photo, Word, CAD, Texture).
 - PilotVector: help texts named the native file format "pilotvector", which the app refuses; it is "vectorcraft".
   Links a person puts in their own document, and plug-in help pages, open again; only the app's own web links stay off.
-- Tests that expected removed parts (Discord button, online updater) now check that they are gone.
+- Tests that expected removed parts (community chat button, online updater) now check that they are gone.
 - Windows-only differences in the upstream tests (button order, long `\?\` paths, 8.3 temp folder) handled.
 
 ## 4. Other open-source parts we use
