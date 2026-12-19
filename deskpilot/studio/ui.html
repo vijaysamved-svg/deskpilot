@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>DeskPilot Studio</title>
+<html><head><meta charset="utf-8"><title>DeskPilot Desk Agents</title>
 <style>
 :root{--bg:#0f1115;--panel:#161922;--line:#232838;--text:#e7e9ee;--dim:#8a91a5;--accent:#d97757;--ok:#22c55e;--run:#3b82f6}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13px "Segoe UI",system-ui,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
@@ -44,12 +44,15 @@ button:hover{border-color:#3a4157;background:#1c2030}button.primary{background:v
 .ag i{width:8px;height:8px;border-radius:50%;flex:none}.ag .p{margin-left:auto;color:var(--dim);font-size:11px}
 .toast{position:fixed;left:10px;right:10px;bottom:10px;background:#1f2433;border:1px solid #2e3446;border-radius:9px;padding:9px 11px;opacity:0;transition:.25s;pointer-events:none}
 .toast.show{opacity:1}
+.studios{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.studios button{flex:1;text-align:left;padding:8px 9px}.studios b{display:block;font-size:13px}.studios small{color:var(--dim);font-size:11px}
 </style></head>
 <body>
 <header>
-  <div class="brand"><div class="logo">✦</div>DeskPilot Studio</div>
+  <div class="brand"><div class="logo">✦</div>DeskPilot Desk Agents</div>
   <div class="proj"><select id="proj"></select><button id="newp" title="New project">＋</button></div>
 </header>
+<div class="studios" id="studios"></div>
 <div class="layout"><span>Side by side</span>
   <button data-m="1">1</button><button data-m="2">2</button><button data-m="3">3</button><button data-m="4">4</button><button data-m="auto">Auto</button></div>
 <div class="scroll"><input id="q" placeholder="Search tools…  (photo, video, pdf, excel…)"><div id="dock"></div></div>
@@ -61,7 +64,7 @@ button:hover{border-color:#3a4157;background:#1c2030}button.primary{background:v
 <div class="pane" id="pAgents" style="display:none"></div>
 <div class="toast" id="toast"></div>
 <script>
-const V={ArtCraft:"#d97757",Adobe:"#e5484d",Affinity:"#7c5cff",Blackmagic:"#0ea5e9",Microsoft:"#3b82f6"};
+const V={DeskPilot:"#d97757",Adobe:"#e5484d",Affinity:"#7c5cff",Blackmagic:"#0ea5e9",Microsoft:"#3b82f6"};
 let TOOLS=[],RUN=[],SIG="",thumbs={};
 const $=s=>document.querySelector(s);
 const api=()=>window.pywebview.api;
@@ -81,7 +84,7 @@ function renderDock(){
       el.className="tool"+(t.installed?"":" off")+(RUN.includes(t.id)?" run":"");
       el.title=t.installed?`${t.name} (${t.vendor})${t.note?" — "+t.note:""}\nClick to open`:`${t.name} is not installed — click for the official page`;
       el.innerHTML=`<div class="badge" style="background:${V[t.vendor]||"#555"}">${initials(t.name)}</div><div class="tname">${t.name}</div><div class="dot"></div>${t.drive==="mcp"?'<div class="ai">AI</div>':""}`;
-      el.onclick=async()=>{if(!t.installed){await api().get_url(t.url);toast("Opening the official "+t.name+" page");return}
+      el.onclick=async()=>{if(!t.installed){toast(t.name+" is not installed on this PC");return}
         const r=await api().launch(t.id);toast(r.message)};
       g.appendChild(el)}
     box.querySelector(".jh").onclick=()=>g.style.display=g.style.display==="none"?"grid":"none";
@@ -108,7 +111,7 @@ async function openIn(a,e){
   m.innerHTML=`<div class="h">Open “${a.name}” in…</div>`+(list.length?"":'<div class="h">No tool for this file type</div>');
   for(const t of list.slice(0,9)){const i=document.createElement("div");i.className="i";
     i.innerHTML=`<span>${t.name}</span><small>${t.installed?(t.drive==="mcp"?"AI-ready":t.vendor):"get it"}</small>`;
-    i.onclick=async()=>{m.remove();if(!t.installed){await api().get_url(t.url);return}const r=await api().launch(t.id,a.path);toast(r.message)};m.appendChild(i)}
+    i.onclick=async()=>{m.remove();if(!t.installed){toast(t.name+" is not installed on this PC");return}const r=await api().launch(t.id,a.path);toast(r.message)};m.appendChild(i)}
   document.body.appendChild(m);const y=Math.min(e.clientY,innerHeight-m.offsetHeight-10);m.style.left=Math.min(e.clientX,innerWidth-230)+"px";m.style.top=y+"px";
   setTimeout(()=>document.addEventListener("click",()=>m.remove(),{once:true}),10)}
 const COL={done:"#22c55e",running:"#3b82f6",waiting:"#8a91a5",failed:"#ef4444",cancelled:"#8a91a5"};
@@ -122,6 +125,7 @@ async function loadJobs(){
 async function tick(){try{RUN=await api().running();renderDock();await loadShelf(false);if($("#pAgents").style.display!=="none")await loadJobs()}catch(e){}}
 let started=false;
 async function start(){if(started)return;started=true;
+  for(const s of await api().studios()){const b=document.createElement("button");const n=document.createElement("b");n.textContent=s.name;const a=document.createElement("small");a.textContent=s.about;b.append(n,a);b.onclick=async()=>toast((await api().open_studio(s.id)).message);$("#studios").append(b)}
   TOOLS=await api().tools();RUN=await api().running();renderDock();await loadState();await loadShelf(true);
   $("#q").oninput=renderDock;
   $("#proj").onchange=async e=>{await api().set_project(e.target.value);SIG="";await loadShelf(true)};

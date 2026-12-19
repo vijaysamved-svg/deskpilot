@@ -2341,8 +2341,14 @@ def start_server() -> int:
 
 # ------------------------------------------------------------------ open-request channel (agents -> editors window)
 
-def request_open(path: str, editor: str | None = None) -> pathlib.Path:
-    q = pathlib.Path.home() / ".deskpilot" / "suite-open.json"
+def open_request_file(studio: str) -> pathlib.Path:
+    """Where a studio window looks for files to open (one file per studio, so each takes only its own)."""
+    return pathlib.Path.home() / ".deskpilot" / f"suite-open-{studio}.json"
+
+
+def request_open(path: str, editor: str | None = None, studio: str | None = None) -> pathlib.Path:
+    from . import studios
+    q = open_request_file(studio or studios.studio_for_file(str(path)))
     q.parent.mkdir(exist_ok=True)
     q.write_text(json.dumps({"path": str(path), "editor": editor, "at": os.path.getmtime(path) if os.path.exists(path) else 0,
                              "id": os.urandom(4).hex(), "ts": time.time()}), encoding="utf-8")

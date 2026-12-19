@@ -1,6 +1,6 @@
-"""ArtCraft gateway: reach every installed Craft app's own MCP tools through DeskPilot.
+"""Pilot app gateway: reach every installed Pilot app's own MCP tools through DeskPilot.
 
-Each Craft app ships `<name>-cli.exe mcp`. DeskPilot starts that on first use, keeps it running
+Each Pilot app ships `<name>-cli.exe mcp`. DeskPilot starts that on first use, keeps it running
 (so an open design stays open), and forwards calls. The AI only loads an app's tool list when it
 asks for it, which keeps every other message small.
 """
@@ -28,7 +28,7 @@ def _config() -> dict:
 
 
 def write_root() -> pathlib.Path:
-    """The ONE folder ArtCraft apps may save into when DeskPilot drives them.
+    """The ONE folder Pilot apps may save into when DeskPilot drives them.
     Set "craft_write_root" in ~/.deskpilot/config.json to change it."""
     cfg = _config().get("craft_write_root")
     if cfg:
@@ -42,7 +42,7 @@ def write_root() -> pathlib.Path:
 
 
 def read_roots() -> list[pathlib.Path]:
-    """Folders ArtCraft apps may open files from (config: "craft_read_roots")."""
+    """Folders Pilot apps may open files from (config: "craft_read_roots")."""
     cfg = _config().get("craft_read_roots")
     roots = [pathlib.Path(os.path.expandvars(p)) for p in cfg] if cfg else [pathlib.Path.home()] + [
         pathlib.Path(d) for d in ("D:\\", "E:\\") if os.path.isdir(d)]
@@ -119,21 +119,8 @@ def pilot_name(upstream: str) -> str:
 def discover() -> dict[str, pathlib.Path]:
     """Engines -> their CLI, keyed by upstream short name ('photocraft', 'craft-anything', ...).
 
-    Our Pilot build in the engines folder wins; an installed Craft app is the fallback."""
-    roots = [os.environ.get("ProgramFiles", r"C:\Program Files"),
-             os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs")]
+    Only our own Pilot builds in the engines folder are used; other installed apps are never picked up."""
     found: dict[str, pathlib.Path] = {}
-    for root in roots:
-        try:
-            dirs = [d for d in pathlib.Path(root).iterdir() if d.is_dir() and "craft" in d.name.lower()]
-        except OSError:
-            continue
-        for d in dirs:
-            # Apps sit either directly in the folder (C:\Program Files\SolidCraft) or one level down
-            # inside the suite folder (C:\Program Files\ArtCraft\WordCraft).
-            for cli in [*d.glob("*-cli.exe"), *d.glob("*/*-cli.exe")]:
-                found.setdefault(cli.stem.removesuffix("-cli").lower(), cli)
-    # Our Pilot builds replace the installed apps where we have them.
     engines = pilot_engines_dir()
     for upstream, ours in PILOT.items():
         cli = engines / ours / f"{ours}-cli.exe"

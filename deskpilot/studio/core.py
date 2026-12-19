@@ -68,7 +68,7 @@ DOCK_WIDTH = 400          # the Studio dashboard sits on the left; tools fill th
 # ------------------------------------------------------------------ projects & shelf
 
 def studio_root() -> pathlib.Path:
-    from ..craft import write_root      # ArtCraft apps may save anywhere under this folder
+    from ..craft import write_root      # Pilot apps may save anywhere under this folder
     root = write_root() / "Projects"
     root.mkdir(parents=True, exist_ok=True)
     return root
@@ -199,7 +199,7 @@ def launch(tool_id: str, file: str | None = None) -> dict:
     if t is None:
         raise ValueError(f"No tool called '{tool_id}'.")
     if not t.installed():
-        return {"ok": False, "tool": t.name, "message": f"{t.name} is not installed. Official page: {t.url}", "url": t.url}
+        return {"ok": False, "tool": t.name, "message": f"{t.name} is not installed on this PC."}
     before = _tool_pids(t)
     if t.appid:
         if file and t.id == "paint":
@@ -308,7 +308,7 @@ def _restore_to(h, x: int, y: int, w: int, hgt: int) -> None:
     user32.SetWindowPlacement(h, ctypes.byref(wp))
     time.sleep(0.15)
     if user32.IsIconic(h) or user32.IsZoomed(h):
-        user32.ShowWindow(h, 9)         # SW_RESTORE: verified to work for ArtCraft windows
+        user32.ShowWindow(h, 9)         # SW_RESTORE: verified to work for Pilot app windows
 
 
 def wait_for_window(tool_id: str, timeout: float = 25) -> bool:

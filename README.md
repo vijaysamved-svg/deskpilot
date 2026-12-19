@@ -75,27 +75,42 @@ pandoc from the Filee app; Windows' built-in OCR):
 | `watch_screen` | What happens on screen (or in one window) over a few seconds, as one contact sheet |
 AIs without vision get everything as text (OCR, transcripts, document text).
 
-## Built-in editors: no other app needed
+## Three tools: Desk Agents, Editing Studio, Writing Studio
 
-Run **`deskpilot-editors`** (in `.venv\Scripts`). One window holds eight editors that share one asset shelf:
-**Photo** (layers, brushes, crop, adjustments, background removal), **Design** (illustration, posters, flyers,
-social posts, slides with present mode), **Video** (timeline, titles, music, trims, fades, MP4), **Motion**
-(keyframed motion graphics, presets, templates, MP4/GIF), **Audio** (multitrack, recording, mixing), **PDF**
-(merge, split, reorder, rotate, notes, compress), **Docs** (.docx) and **Sheets** (.xlsx with formulas and charts).
-Shift-click a tool (or "Side by side") to work in two editors at once; drag files from the shelf into any editor.
+DeskPilot installs three programs (Start menu and desktop shortcuts; in `.venv\Scripts`):
+
+| Tool | Program | What is inside |
+|---|---|---|
+| **Desk Agents** | `deskpilot-agents` | The AI helpers, projects, the Asset shelf, PilotInspect, and buttons for the two studios |
+| **Editing Studio** | `deskpilot-editing` | PilotPhoto, PilotLight, PilotVector, PilotDesign, PilotFrame, PilotCAD, PilotFilm, PilotFX, PilotAnimate, PilotSound, PilotTexture, PilotMaterial and Studio 3D |
+| **Writing Studio** | `deskpilot-writing` | PilotWord, PilotPDF, PilotGrid and PilotDeck |
+
+Each studio is one window that holds all its apps: one workspace per kind of work, each with a quick built-in
+editor and its full Pilot app one click away **inside** the window (Full). An app starts the first time you open it
+and then stays open in the background, so switching back is instant; on a small PC the oldest one is asked to
+close when memory runs low. **Send to the other studio** (right-click a file) copies it into the other studio's
+inbox; it lands in that studio's open project the next time it looks, without opening any app there. A file of
+the other studio's kind (a PDF in the Editing Studio, a photo in the Writing Studio) is sent there the same way.
+
+The workspaces: **Photo** (layers, brushes, crop, adjustments, background removal), **Design** (illustration,
+posters, flyers, social posts), **Video** (timeline, titles, music, trims, fades, MP4), **Motion** (keyframed motion
+graphics, presets, templates, MP4/GIF), **Audio** (multitrack, recording, mixing), **3D & CAD** and **Compositing** in
+the Editing Studio; **Documents** (.docx), **PDF** (merge, split, reorder, rotate, notes, compress), **Sheets** (.xlsx
+with formulas and charts) and **Slides** (.pptx, in PilotDeck) in the Writing Studio.
+Shift-click a workspace (or "Side by side") to work in two at once; drag files from the shelf into any workspace.
 
 AI agents use the same engine: `editors_make` (video, motion, audio, photo, pdf, doc, sheet, sound),
 `editors_formats` (the exact spec with examples) and `editors_open` (shows a file to you in the editors).
 Makers create elements, editors assemble them, checkers review: a full promo takes about 4 seconds.
 Page errors are written to `~/.deskpilot/editors-errors.log`.
 
-## DeskPilot Studio: one dashboard for every editing tool
+## Desk Agents: the dashboard
 
-Run **`deskpilot-studio`** (in `.venv\Scripts`). A clean window docks on the left of the screen:
+Run **`deskpilot-agents`** (in `.venv\Scripts`). A clean window docks on the left of the screen:
 
 - **Tool dock** grouped by job (photo, develop, illustration, poster/layout, UI, video, motion, animation,
   audio, PDF, Word, Excel, slides, CAD) for the Pilot apps, Adobe, Affinity, DaVinci Resolve/Fusion and Microsoft apps.
-  Green dot = installed, blue = running, **AI** = agents control it fully. Apps you don't have open their official page.
+  Green dot = installed, blue = running, **AI** = agents control it fully.
 - **Side by side** (1/2/3/4/Auto) tiles the open tool windows next to the dock, so you can switch tools in one click.
 - **Asset shelf** per project (`D:\DeskPilot Studio\Projects\<name>`): thumbnails of every file, **Open in...**
   lists every tool that can open it, so a photo you just edited goes straight into the video editor.

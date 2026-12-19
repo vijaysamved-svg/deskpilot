@@ -1,5 +1,6 @@
-"""DeskPilot Studio editors window: photo, design, video, motion, audio, PDF, docs and sheets in one app.
-Run: deskpilot-editors  (add --debug for developer tools)"""
+"""DeskPilot studio window: the Editing Studio (photo, design, video, motion, audio, 3D) or the Writing Studio
+(documents, PDF, spreadsheets, presentations), each holding its own Pilot apps.
+Run: deskpilot-editing / deskpilot-writing  (or deskpilot-editors --studio editing|writing; add --debug for developer tools)"""
 from __future__ import annotations
 
 import json
@@ -10,9 +11,10 @@ import sys
 import time
 import traceback
 
-from . import core, engine as E
+from . import core, engine as E, studios
 
-OPEN_REQ = pathlib.Path.home() / ".deskpilot" / "suite-open.json"
+STUDIO = "editing"                     # which studio this window is (set by main)
+OPEN_REQ = E.open_request_file(STUDIO)
 
 
 def _safe(fn):
@@ -252,11 +254,59 @@ class Api:
     def vector_boolean(self, op, shapes):
         return E.vector_boolean(op, shapes)
 
-    # Craft engine (the 18 Craft apps' command registries)
+    # This studio: its name, workspaces, and the other studio files can be sent to
+    @_safe
+    def studio_info(self):
+        s, o = studios.STUDIOS[STUDIO], studios.other(STUDIO)
+        return {"id": STUDIO, "name": s["name"], "about": s["about"], "workspaces": s["workspaces"],
+                "other": {"id": o, "name": studios.STUDIOS[o]["name"]}}
+
+    @_safe
+    def send_to_other(self, paths):
+        return studios.send(list(paths or []), studios.other(STUDIO), STUDIO)
+
+    @_safe
+    def inbox_take(self):
+        return studios.take(STUDIO, core.project_dir(self.project))
+
+    def _apps_here(self) -> dict[str, pathlib.Path]:
+        """This studio's apps that are installed: Pilot app key -> its CLI, plus 'studio3d' -> Studio3D.exe."""
+        from . import craftlink
+        from .. import craft
+        mine = set(studios.STUDIOS[STUDIO]["apps"])
+        apps = {k: v for k, v in craftlink.installed().items() if craft.PILOT.get(k) in mine}
+        if "studio3d" in mine and studios.studio3d_exe():
+            apps["studio3d"] = studios.studio3d_exe()
+        return apps
+
+    @staticmethod
+    def _program(app: str, exe: pathlib.Path) -> str:
+        """The process whose window shows the app (Studio 3D's launcher starts its engine, blender.exe)."""
+        return "blender.exe" if app == "studio3d" else exe.stem.removesuffix("-cli") + ".exe"
+
+    @staticmethod
+    def _name(app: str) -> str:
+        from . import craftlink
+        return "Studio 3D" if app == "studio3d" else craftlink.name_of(app)
+
+    def _start(self, app: str, path: str | None) -> dict:
+        from . import craftlink
+        if app == "studio3d":
+            exe = studios.studio3d_exe()
+            core.popen_free([str(exe), "--laptop"] + ([str(path)] if path else []), cwd=str(exe.parent))
+            return {"ok": True, "app": "Studio 3D", "file": path, "program": "blender.exe"}
+        return craftlink.open_live(app, path or None)
+
+    # Pilot apps' engines (their command registries), limited to this studio's apps
     @_safe
     def craft_summary(self):
         from . import craftlink
-        return craftlink.summary()
+        here = self._apps_here()
+        out = [a for a in craftlink.summary() if a["id"] in here]
+        if "studio3d" in here:
+            out.append({"id": "studio3d", "name": "Studio 3D", "editor": "model3d", "about": "3D modelling and rendering",
+                        "opens": [".blend", ".obj", ".fbx", ".glb", ".gltf", ".stl"], "commands": 0, "cli": str(here["studio3d"]), "pilot": True})
+        return out
 
     @_safe
     def craft_search(self, query, apps=None, limit=60):
@@ -271,10 +321,11 @@ class Api:
     # Pilot apps inside the Studio: memory guard, open, dock beside the Studio
     @_safe
     def pilot_open(self, app, path=None, dock=True):
-        from . import craftlink, pilotdock
-        from .. import craft
-        exe = craftlink.installed()[app]
-        program = exe.stem.removesuffix("-cli") + ".exe"
+        from . import pilotdock
+        here = self._apps_here()
+        if app not in here:
+            return {"ok": False, "error": f"{app} is not part of the {studios.STUDIOS[STUDIO]['name']} on this PC."}
+        program = self._program(app, here[app])
         # Already open: bring it back and dock it, never start a second copy (12 copies at once ran the PC
         # out of memory). With a file, the app itself receives it (single-instance apps hand it over).
         existing = pilotdock.windows_of(program)
@@ -282,7 +333,7 @@ class Api:
             hwnd = existing[0]
             pilotdock.note_opened(program)
             docked = dock and pilotdock.dock(hwnd)
-            return {"ok": True, "app": craftlink.name_of(app), "docked": docked, "free_mb": pilotdock.free_mb(), "closed": [], "window": True, "reused": True}
+            return {"ok": True, "app": self._name(app), "docked": docked, "free_mb": pilotdock.free_mb(), "closed": [], "window": True, "reused": True}
         with self._opening:
             return self._pilot_launch(app, path, dock, program)
 
@@ -290,13 +341,13 @@ class Api:
         from . import craftlink, pilotdock
         if pilotdock._pids(program) and not path:        # another click started it meanwhile
             hwnd = pilotdock.wait_window(program, 20)
-            return {"ok": True, "app": craftlink.name_of(app), "docked": bool(hwnd) and dock and pilotdock.dock(hwnd), "free_mb": pilotdock.free_mb(), "closed": [], "window": bool(hwnd), "reused": True}
+            return {"ok": True, "app": self._name(app), "docked": bool(hwnd) and dock and pilotdock.dock(hwnd), "free_mb": pilotdock.free_mb(), "closed": [], "window": bool(hwnd), "reused": True}
         room = pilotdock.make_room(keep=program)
         if not room["enough"] and not pilotdock._pids(program):
-            return {"ok": False, "app": craftlink.name_of(app), "free_mb": room["free_mb"], "closed": room["closed"],
+            return {"ok": False, "app": self._name(app), "free_mb": room["free_mb"], "closed": room["closed"],
                     "error": f"Only {room['free_mb']} MB of memory is free and a Pilot app needs about {pilotdock.NEED_MB} MB. "
                              "Close other programs (browser tabs, other apps), then try again."}
-        r = craftlink.open_live(app, path or None)
+        r = self._start(app, path)
         program = r.get("program") or program
         pilotdock.note_opened(program)
         hwnd = pilotdock.wait_window(program)
@@ -307,12 +358,15 @@ class Api:
     @_safe
     def pilot_embed(self, app, path=None, rect=None):
         from . import craftlink, pilotdock
-        program = craftlink.installed()[app].stem.removesuffix("-cli") + ".exe"
+        here = self._apps_here()
+        if app not in here:
+            return {"ok": False, "error": f"{app} is not part of this studio on this PC."}
+        program = self._program(app, here[app])
         self._embeds = getattr(self, "_embeds", {})
         hwnd = self._embeds.get(app)
         if hwnd and pilotdock.user32.IsWindow(hwnd) and not path:     # already inside: just show it
             pilotdock.place(hwnd, rect)
-            return {"ok": True, "app": craftlink.name_of(app), "embedded": True, "reused": True, "free_mb": pilotdock.free_mb(), "closed": []}
+            return {"ok": True, "app": self._name(app), "embedded": True, "reused": True, "free_mb": pilotdock.free_mb(), "closed": []}
         r = self.pilot_open(app, path, False)
         if not r or r.get("ok") is False or r.get("error"):
             return r
@@ -355,11 +409,11 @@ class Api:
     def pilot_status(self):
         from . import craftlink, pilotdock
         progs = []
-        for app, exe in craftlink.installed().items():
-            progs.append((app, exe.stem.removesuffix("-cli") + ".exe"))
+        for app, exe in self._apps_here().items():
+            progs.append((app, self._program(app, exe)))
         open_now = set(pilotdock.running([p for _, p in progs]))
         return {"free_mb": pilotdock.free_mb(), "need_mb": pilotdock.NEED_MB,
-                "open": [{"id": a, "name": craftlink.name_of(a)} for a, p in progs if p.removesuffix(".exe") in open_now]}
+                "open": [{"id": a, "name": self._name(a)} for a, p in progs if p.removesuffix(".exe") in open_now]}
 
     @_safe
     def craft_open(self, app, path=None):
@@ -436,19 +490,41 @@ def serve_browser() -> None:
         time.sleep(3600)
 
 
-def main() -> None:
-    if "--browser" in sys.argv:
+def _pick_studio(argv: list[str]) -> str:
+    """--studio editing|writing (default editing)."""
+    if "--studio" in argv and argv.index("--studio") + 1 < len(argv):
+        s = argv[argv.index("--studio") + 1].lower()
+        if s in studios.STUDIOS:
+            return s
+    return "editing"
+
+
+def main_editing() -> None:
+    main(["--studio", "editing"])
+
+
+def main_writing() -> None:
+    main(["--studio", "writing"])
+
+
+def main(extra: list[str] | None = None) -> None:
+    global STUDIO, OPEN_REQ
+    argv = sys.argv[1:] + list(extra or [])
+    STUDIO = _pick_studio(argv)
+    OPEN_REQ = E.open_request_file(STUDIO)
+    title = "DeskPilot " + studios.STUDIOS[STUDIO]["name"]
+    if "--browser" in argv:
         return serve_browser()
     import webview
-    try:   # its own taskbar button and icon (not Python's)
+    try:   # its own taskbar button and icon (not Python's); each studio is its own app on the taskbar
         import ctypes
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("DeskPilot.Studio")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(studios.STUDIOS[STUDIO]["appid"])
     except Exception:  # noqa: BLE001
         pass
     api = Api()
     port = E.start_server()
     l, t, r, b = core.work_area()
-    win = webview.create_window("DeskPilot Studio", url=f"http://127.0.0.1:{port}/ui/index.html", js_api=api,
+    win = webview.create_window(title, url=f"http://127.0.0.1:{port}/ui/index.html", js_api=api,
                                 x=l, y=t, width=r - l, height=b - t, min_size=(900, 600), background_color="#18191c")
     api._window = win
 
@@ -469,9 +545,10 @@ def main() -> None:
             pass
 
     win.events.shown += shown
-    if len(sys.argv) > 1 and os.path.exists(sys.argv[-1]):
-        E.request_open(sys.argv[-1])
-    webview.start(debug="--debug" in sys.argv, private_mode=False)
+    files = [a for a in argv if not a.startswith("--") and a not in studios.STUDIOS and os.path.exists(a)]
+    if files:
+        E.request_open(files[-1], studio=STUDIO)
+    webview.start(debug="--debug" in argv, private_mode=False)
 
 
 if __name__ == "__main__":

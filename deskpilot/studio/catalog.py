@@ -16,7 +16,7 @@ JOBS = [  # (id, label) in dock order
     ("photo", "Photo"), ("develop", "Photo develop"), ("vector", "Illustration"), ("layout", "Poster & layout"),
     ("ui", "Screen design"), ("video", "Video"), ("motion", "Motion & VFX"), ("animation", "2D animation"),
     ("audio", "Audio"), ("pdf", "PDF"), ("docs", "Word docs"), ("sheets", "Spreadsheets"), ("slides", "Slides"),
-    ("cad", "CAD & 3D"),
+    ("cad", "CAD & 3D"), ("inspect", "Inspect software"),
 ]
 
 IMG = ["png", "jpg", "jpeg", "webp", "bmp", "gif", "tif", "tiff"]
@@ -32,7 +32,7 @@ class Tool:
     jobs: list[str]
     exe: list[str]                         # glob patterns, first match wins
     opens: list[str] = field(default_factory=list)
-    drive: str = "ui"                      # "mcp" = exact AI control (ArtCraft); "ui" = DeskPilot clicks/typing
+    drive: str = "ui"                      # "mcp" = exact AI control (Pilot apps); "ui" = DeskPilot clicks/typing
     craft: str | None = None               # DeskPilot craft app id for MCP control
     url: str = ""                          # official page
     appid: str | None = None               # Microsoft Store app (launch via shell:AppsFolder)
@@ -62,81 +62,85 @@ def _store_installed(appid: str) -> bool:
     return any(base.glob(family + "*")) if base.exists() else False
 
 
-def _ac(app: str, jobs, opens, url_slug=None) -> Tool:
-    low = app.lower()
-    return Tool(id=low, name=app, vendor="ArtCraft", jobs=jobs, opens=opens, drive="mcp", craft=low,
-                exe=[fr"{PF}\ArtCraft\{app}\{low}.exe", fr"{PF}\{app}\{low}.exe"],
-                url="https://getartcraft.com", note="Full AI control through its own tools")
+def _pilot(name: str, jobs, opens) -> Tool:
+    """One of our Pilot apps, from the Pilot engines folder (see craft.pilot_engines_dir)."""
+    from ..craft import pilot_engines_dir
+    low = name.lower()
+    return Tool(id=low, name=name, vendor="DeskPilot", jobs=jobs, opens=opens, drive="mcp", craft=low,
+                exe=[str(pilot_engines_dir() / low / f"{low}.exe")], note="Full AI control through its own tools")
 
 
 CATALOG: list[Tool] = [
-    # ---- ArtCraft (installed here; agents drive them exactly)
-    _ac("PhotoCraft", ["photo"], IMG + ["psd", "pcraft"]),
-    _ac("LightCraft", ["develop"], IMG + ["dng", "cr2", "cr3", "nef", "arw", "raf"]),
-    _ac("VectorCraft", ["vector"], ["svg", "ai", "eps", "pdf"] + IMG),
-    _ac("DesignCraft", ["layout"], ["idml", "pdf", "designcraft"] + IMG),
-    _ac("FigCraft", ["ui"], ["fig", "figcraft", "svg"] + IMG),
-    _ac("FilmCraft", ["video"], VID + IMG + AUD),
-    _ac("EffectCraft", ["motion"], VID + IMG + ["svg"]),
-    _ac("AniCraft", ["animation"], IMG + ["anicraft"]),
-    _ac("SoundCraft", ["audio"], AUD + ["soundcraft"]),
-    _ac("PdfCraft", ["pdf"], ["pdf"] + IMG),
-    _ac("WordCraft", ["docs"], ["docx", "doc", "odt", "rtf", "md", "txt", "html"]),
-    _ac("GridCraft", ["sheets"], ["xlsx", "xls", "csv", "ods"]),
-    _ac("DeckCraft", ["slides"], ["pptx", "odp", "deckcraft"]),
-    _ac("CADCraft", ["cad"], ["dxf", "dwg"]),
-    _ac("SolidCraft", ["cad"], ["step", "stp", "stl", "sc", "obj"]),
+    # ---- Editing Studio
+    _pilot("PilotPhoto", ["photo"], IMG + ["psd"]),
+    _pilot("PilotLight", ["develop"], IMG + ["dng", "cr2", "cr3", "nef", "arw", "raf"]),
+    _pilot("PilotVector", ["vector"], ["svg", "ai", "eps", "pdf"] + IMG),
+    _pilot("PilotDesign", ["layout"], ["idml", "pdf"] + IMG),
+    _pilot("PilotFrame", ["ui"], ["fig", "svg"] + IMG),
+    _pilot("PilotFilm", ["video"], VID + IMG + AUD),
+    _pilot("PilotFX", ["motion"], VID + IMG + ["svg"]),
+    _pilot("PilotAnimate", ["animation"], IMG),
+    _pilot("PilotSound", ["audio"], AUD),
+    _pilot("PilotCAD", ["cad"], ["dxf", "dwg"]),
+    _pilot("PilotTexture", ["cad"], ["obj", "fbx", "glb"]),
+    _pilot("PilotMaterial", ["cad"], []),
+    Tool("studio3d", "Studio 3D", "DeskPilot", ["cad"],
+         [os.path.join(LOCAL, "Programs", "Studio3D", "Studio3D.exe")], ["blend", "obj", "fbx", "glb", "gltf", "stl"],
+         note="3D modelling and rendering"),
+    # ---- Writing Studio
+    _pilot("PilotPDF", ["pdf"], ["pdf"] + IMG),
+    _pilot("PilotWord", ["docs"], ["docx", "doc", "odt", "rtf", "md", "txt", "html"]),
+    _pilot("PilotGrid", ["sheets"], ["xlsx", "xls", "csv", "ods"]),
+    _pilot("PilotDeck", ["slides"], ["pptx", "odp"]),
+    # ---- Desk Agents
+    _pilot("PilotInspect", ["inspect"], ["exe", "dll", "apk", "wasm"]),
     # ---- Adobe (opened side by side when installed)
     Tool("photoshop", "Photoshop", "Adobe", ["photo"], [fr"{PF}\Adobe\Adobe Photoshop*\Photoshop.exe"],
-         IMG + ["psd", "psb"], url="https://www.adobe.com/products/photoshop.html"),
+         IMG + ["psd", "psb"]),
     Tool("lightroom", "Lightroom Classic", "Adobe", ["develop"], [fr"{PF}\Adobe\Adobe Lightroom Classic\Lightroom.exe"],
-         IMG + ["dng", "cr2", "nef", "arw"], url="https://www.adobe.com/products/photoshop-lightroom-classic.html"),
+         IMG + ["dng", "cr2", "nef", "arw"]),
     Tool("illustrator", "Illustrator", "Adobe", ["vector"],
          [fr"{PF}\Adobe\Adobe Illustrator*\Support Files\Contents\Windows\Illustrator.exe"],
-         ["ai", "svg", "eps", "pdf"], url="https://www.adobe.com/products/illustrator.html"),
+         ["ai", "svg", "eps", "pdf"]),
     Tool("indesign", "InDesign", "Adobe", ["layout"], [fr"{PF}\Adobe\Adobe InDesign*\InDesign.exe"],
-         ["indd", "idml"], url="https://www.adobe.com/products/indesign.html"),
+         ["indd", "idml"]),
     Tool("premiere", "Premiere Pro", "Adobe", ["video"], [fr"{PF}\Adobe\Adobe Premiere Pro*\Adobe Premiere Pro.exe"],
-         VID + ["prproj"], url="https://www.adobe.com/products/premiere.html"),
+         VID + ["prproj"]),
     Tool("aftereffects", "After Effects", "Adobe", ["motion"],
-         [fr"{PF}\Adobe\Adobe After Effects*\Support Files\AfterFX.exe"], VID + IMG + ["aep"],
-         url="https://www.adobe.com/products/aftereffects.html"),
-    Tool("audition", "Audition", "Adobe", ["audio"], [fr"{PF}\Adobe\Adobe Audition*\Adobe Audition.exe"], AUD,
-         url="https://www.adobe.com/products/audition.html"),
+         [fr"{PF}\Adobe\Adobe After Effects*\Support Files\AfterFX.exe"], VID + IMG + ["aep"]),
+    Tool("audition", "Audition", "Adobe", ["audio"], [fr"{PF}\Adobe\Adobe Audition*\Adobe Audition.exe"], AUD),
     Tool("acrobat", "Acrobat", "Adobe", ["pdf"],
          [fr"{PF}\Adobe\Acrobat DC\Acrobat\Acrobat.exe", fr"{PF86}\Adobe\Acrobat Reader DC\Reader\AcroRd32.exe"],
-         ["pdf"], url="https://www.adobe.com/acrobat.html"),
+         ["pdf"]),
     # ---- Affinity (one app with Photo / Designer / Publisher personas; older v2 = three apps)
     Tool("affinity", "Affinity", "Affinity", ["photo", "vector", "layout"],
          [fr"{PF}\Affinity\Affinity\Affinity.exe", fr"{PF}\Affinity\*\Affinity.exe"],
-         IMG + ["afphoto", "afdesign", "afpub", "psd", "svg", "pdf", "idml"], url="https://www.affinity.studio/",
+         IMG + ["afphoto", "afdesign", "afpub", "psd", "svg", "pdf", "idml"],
          note="Free app (Photo, Designer and Publisher in one)"),
     Tool("affinity-photo", "Affinity Photo 2", "Affinity", ["photo"], [fr"{PF}\Affinity\Photo 2\Photo.exe"],
-         IMG + ["afphoto", "psd"], url="https://www.affinity.studio/"),
+         IMG + ["afphoto", "psd"]),
     Tool("affinity-designer", "Affinity Designer 2", "Affinity", ["vector"], [fr"{PF}\Affinity\Designer 2\Designer.exe"],
-         ["afdesign", "svg", "pdf", "eps"], url="https://www.affinity.studio/"),
+         ["afdesign", "svg", "pdf", "eps"]),
     Tool("affinity-publisher", "Affinity Publisher 2", "Affinity", ["layout"], [fr"{PF}\Affinity\Publisher 2\Publisher.exe"],
-         ["afpub", "idml", "pdf"], url="https://www.affinity.studio/"),
+         ["afpub", "idml", "pdf"]),
     # ---- Blackmagic Design
     Tool("resolve", "DaVinci Resolve", "Blackmagic", ["video", "motion", "audio"],
          [fr"{PF}\Blackmagic Design\DaVinci Resolve\Resolve.exe"], VID + IMG + AUD + ["drp"],
-         url="https://www.blackmagicdesign.com/products/davinciresolve",
          note="Free version; Cut, Edit, Fusion, Color, Fairlight pages. Needs ~16 GB RAM"),
     Tool("fusion", "Fusion Studio", "Blackmagic", ["motion"], [fr"{PF}\Blackmagic Design\Fusion*\Fusion.exe"],
-         VID + IMG + ["comp"], url="https://www.blackmagicdesign.com/products/fusion"),
+         VID + IMG + ["comp"]),
     # ---- Windows / Microsoft
-    Tool("paint", "Paint", "Microsoft", ["photo"], [], IMG, appid="Microsoft.Paint_8wekyb3d8bbwe!App",
-         url="https://apps.microsoft.com/detail/9pcfs5b6t72h"),
+    Tool("paint", "Paint", "Microsoft", ["photo"], [], IMG, appid="Microsoft.Paint_8wekyb3d8bbwe!App"),
     Tool("photos", "Photos", "Microsoft", ["photo", "video"], [], IMG + VID,
-         appid="Microsoft.Windows.Photos_8wekyb3d8bbwe!App", url="https://apps.microsoft.com/detail/9wzdncrfjbh4"),
+         appid="Microsoft.Windows.Photos_8wekyb3d8bbwe!App"),
     Tool("clipchamp", "Clipchamp", "Microsoft", ["video"], [], VID + IMG + AUD,
-         appid="Clipchamp.Clipchamp_yxz26nhyzhsrt!App", url="https://apps.microsoft.com/detail/9p1j8s7ccwwt"),
+         appid="Clipchamp.Clipchamp_yxz26nhyzhsrt!App"),
     Tool("word", "Word", "Microsoft", ["docs"], [fr"{PF}\Microsoft Office\root\Office16\WINWORD.EXE"],
-         ["docx", "doc", "rtf", "odt"], url="https://www.microsoft.com/microsoft-365/word"),
+         ["docx", "doc", "rtf", "odt"]),
     Tool("excel", "Excel", "Microsoft", ["sheets"], [fr"{PF}\Microsoft Office\root\Office16\EXCEL.EXE"],
-         ["xlsx", "xls", "csv"], url="https://www.microsoft.com/microsoft-365/excel"),
+         ["xlsx", "xls", "csv"]),
     Tool("powerpoint", "PowerPoint", "Microsoft", ["slides"], [fr"{PF}\Microsoft Office\root\Office16\POWERPNT.EXE"],
-         ["pptx", "ppt"], url="https://www.microsoft.com/microsoft-365/powerpoint"),
+         ["pptx", "ppt"]),
 ]
 BY_ID = {t.id: t for t in CATALOG}
 
@@ -152,7 +156,7 @@ def find(name: str) -> Tool | None:
 
 
 def for_file(path: str) -> list[Tool]:
-    """Tools that can open this file: installed first, AI-drivable (ArtCraft) first among those."""
+    """Tools that can open this file: installed first, AI-drivable (Pilot apps) first among those."""
     ext = pathlib.Path(path).suffix.lower().lstrip(".")
     hits = [t for t in CATALOG if ext in t.opens]
     return sorted(hits, key=lambda t: (not t.installed(), t.drive != "mcp", t.name))

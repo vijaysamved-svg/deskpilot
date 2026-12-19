@@ -1,10 +1,9 @@
-"""Craft link: the Studio's nervous system into the Craft apps (open source, MIT OR Apache-2.0, by ArtCraft).
+"""Pilot link: the Studio's nervous system into the Pilot apps (open source, MIT OR Apache-2.0).
 
-Every Craft app exposes its whole engine as a command registry through a `-cli` helper (MCP over stdio, `commands`,
+Every Pilot app exposes its whole engine as a command registry through a `-cli` helper (MCP over stdio, `commands`,
 `run`) and a live control port. This module talks to them directly so the Studio and its agents can search and run
 thousands of professional commands, open files in the right app, and round-trip results to the shared Asset Shelf.
-MailCraft is deliberately left out (not needed by the Studio). Only the official interfaces are used; no ArtCraft
-names or logos are part of DeskPilot's own interface beyond naming the installed apps.
+Only the apps' own interfaces are used.
 """
 from __future__ import annotations
 
@@ -34,7 +33,7 @@ APPS = {
     "pdfcraft": ("PdfCraft", "pdf", "PDF workbench", (".pdf",)),
     "wordcraft": ("WordCraft", "docs", "Word processing", (".docx", ".odt", ".rtf", ".txt", ".md", ".wordcraft")),
     "gridcraft": ("GridCraft", "sheets", "Spreadsheets", (".xlsx", ".csv", ".ods", ".gridcraft")),
-    "deckcraft": ("DeckCraft", "vector", "Presentations", (".pptx", ".deckcraft", ".odp")),
+    "deckcraft": ("DeckCraft", "slides", "Presentations", (".pptx", ".deckcraft", ".odp")),
     "cadcraft": ("CADCraft", "model3d", "CAD and drafting", (".dwg", ".dxf", ".cadcraft")),
     "solidcraft": ("SolidCraft", "model3d", "Parametric 3D CAD", (".step", ".stp", ".stl", ".solidcraft")),
     "texturecraft": ("TextureCraft", "model3d", "3D texture painting", (".obj", ".fbx", ".glb", ".texturecraft")),

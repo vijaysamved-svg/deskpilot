@@ -25,16 +25,20 @@ const extOf = (p) => (baseName(p).match(/\.([^.]+)$/) || [, ''])[1].toLowerCase(
 const deep = (o) => JSON.parse(JSON.stringify(o));
 
 const KIND_EDITOR = { image: 'photo', raw: 'photo', video: 'video', audio: 'audio', pdf: 'pdf', doc: 'docs', sheet: 'sheets' };
-const EXT_EDITOR = { svg: 'vector', dpvector: 'vector', dpvideo: 'video', dpmotion: 'motion', dpaudio: 'audio', dpphoto: 'photo', dpnodes: 'nodes', dp3d: 'model3d', obj: 'model3d', stl: 'model3d' };
-const EDITOR_NAMES = { home: 'Home', photo: 'Photo', vector: 'Design', video: 'Video', motion: 'Motion', nodes: 'Compositing', model3d: '3D & CAD', audio: 'Audio', pdf: 'PDF', docs: 'Documents', sheets: 'Sheets' };
-// The workspaces in the order Home and the + menu list them: [id, what it is for, file types it opens]
-const WORKSPACES = [
-  ['photo', 'Retouch, layers, RAW photos', 'PNG, JPG, RAW'], ['vector', 'Posters, layouts, UI, slides', 'SVG'],
+const EXT_EDITOR = { svg: 'vector', dpvector: 'vector', dpvideo: 'video', dpmotion: 'motion', dpaudio: 'audio', dpphoto: 'photo', dpnodes: 'nodes', dp3d: 'model3d', obj: 'model3d', stl: 'model3d', blend: 'model3d', pptx: 'slides', odp: 'slides' };
+const EDITOR_NAMES = { home: 'Home', photo: 'Photo', vector: 'Design', video: 'Video', motion: 'Motion', nodes: 'Compositing', model3d: '3D & CAD', audio: 'Audio', pdf: 'PDF', docs: 'Documents', sheets: 'Sheets', slides: 'Slides' };
+// Every workspace in the order Home and the + menu list them: [id, what it is for, file types it opens]
+const ALL_WORKSPACES = [
+  ['photo', 'Retouch, layers, RAW photos', 'PNG, JPG, RAW'], ['vector', 'Posters, layouts, UI', 'SVG'],
   ['video', 'Edit, titles, captions', 'MP4, MOV'], ['motion', 'Animation, logo reveals, effects', ''],
-  ['model3d', 'Models, materials, drawings', 'OBJ, STL'], ['audio', 'Record, edit, mix', 'WAV, MP3'],
-  ['pdf', 'Read, edit, sign, OCR', 'PDF'], ['docs', 'Word files, comments, changes', 'DOCX'],
-  ['sheets', 'Excel files, formulas, charts', 'XLSX, CSV'], ['nodes', 'Keying, masks, node graphs', ''],
+  ['model3d', 'Models, rendering, materials, drawings', 'OBJ, STL, BLEND'], ['audio', 'Record, edit, mix', 'WAV, MP3'],
+  ['docs', 'Word files, comments, changes', 'DOCX'], ['pdf', 'Read, edit, sign, OCR', 'PDF'],
+  ['sheets', 'Excel files, formulas, charts', 'XLSX, CSV'], ['slides', 'Presentations and decks', 'PPTX'],
+  ['nodes', 'Keying, masks, node graphs', ''],
 ];
+// This studio's workspaces (set at boot from studio_info: the Editing or the Writing Studio)
+let WORKSPACES = ALL_WORKSPACES;
+const inStudio = (ed) => WORKSPACES.some(([k]) => k === ed);
 const SVGNS = 'http://www.w3.org/2000/svg';
 const appFor = (apps, editor) => (apps || []).filter((a) => a.editor === editor).sort((a, b) => (b.pilot ? 1 : 0) - (a.pilot ? 1 : 0))[0];
 const TOOL_ICONS = {
@@ -83,6 +87,13 @@ const Studio = {
 
   // ---------------------------------------------------------------- boot
   async boot() {
+    try {   // which studio this window is: only its own workspaces and apps
+      this.studio = await this.api('studio_info');
+      WORKSPACES = ALL_WORKSPACES.filter(([k]) => this.studio.workspaces.includes(k));
+      document.title = 'DeskPilot ' + this.studio.name;
+      const brand = $('#top .brand'); if (brand) brand.title = 'DeskPilot ' + this.studio.name;
+    } catch (e) { /* browser developer mode: every workspace */ }
+    setInterval(() => this.checkInbox(), 3000); this.checkInbox();
     const st = await this.api('state');
     Object.assign(this, { project: st.project, mediaBase: st.media_base, root: st.folder });
     this.fillProjects(st.projects);
@@ -283,8 +294,13 @@ const Studio = {
     await this.followProject(path).catch(() => {});
     editor = editor || this.editorFor(path);
     if (!editor) { this.toast('No built-in editor for this file type yet'); return; }
+    if (this.studio && !inStudio(editor)) {   // the other studio's kind of file: hand it over without opening anything there
+      const r = await this.api('send_to_other', [path]);
+      this.toast(`${baseName(path)} belongs in the ${r.to}: sent to its inbox`); return;
+    }
     if (this.second === editor) this.view(editor); else this.show(editor);
     this.lastFile = this.lastFile || {}; this.lastFile[editor] = path;
+    if (editor === 'slides') { await this.editors.slides.open(path); return; }   // decks open in PilotDeck itself
     const info = await this.run('Opening ' + baseName(path), () => this.api('open', path));
     await this.editors[editor].open(path, info);
     this.toast('Opened ' + baseName(path) + ' in ' + EDITOR_NAMES[editor]);
@@ -363,12 +379,27 @@ const Studio = {
       this.api('thumb', job.path).catch(() => null).then((u) => { this._tn--; job.resolve(u); this.pumpThumbs(); });
     }
   },
+  // ---------------------------------------------------------------- files between the two studios
+  async sendToStudio(paths) {   // copies into the other studio's inbox; nothing there has to be open
+    const r = await this.run('Sending', () => this.api('send_to_other', paths));
+    if (r.sent && r.sent.length) this.toast(`Sent ${r.sent.length === 1 ? r.sent[0] : r.sent.length + ' files'} to the ${r.to}`);
+    else this.toast('Nothing was sent: the file is no longer there', true);
+  },
+  async checkInbox() {   // files the other studio sent: moved into this project
+    if (!this.studio || this._inboxBusy) return; this._inboxBusy = true;
+    try {
+      const r = await this.api('inbox_take');
+      const n = (r && r.arrived || []).length;
+      if (n) { this.toast(`${n === 1 ? baseName(r.arrived[0]) : n + ' files'} arrived${r.from ? ' from the ' + r.from : ''}`); this.refreshShelf(true); }
+    } catch (e) { /* bridge busy */ } finally { this._inboxBusy = false; }
+  },
   fileMenu(a, x, y) {
     const items = [{ label: a.name }];
     const best = this.editorFor(a.path, a.kind);
-    if (best) items.push({ label: 'Open in ' + EDITOR_NAMES[best], on: () => this.open(a.path, best) });
+    if (best && inStudio(best)) items.push({ label: 'Open in ' + EDITOR_NAMES[best], on: () => this.open(a.path, best) });
     const sends = { image: ['vector', 'video', 'motion', 'nodes', 'pdf', 'docs'], video: ['video', 'nodes'], audio: ['video', 'audio', 'motion'], pdf: ['pdf'], doc: ['docs'], sheet: ['sheets'] }[a.kind] || [];
-    for (const ed of sends) items.push({ label: 'Add to ' + EDITOR_NAMES[ed], on: () => this.sendTo(a.path, ed) });
+    for (const ed of sends.filter(inStudio)) items.push({ label: 'Add to ' + EDITOR_NAMES[ed], on: () => this.sendTo(a.path, ed) });
+    if (this.studio) items.push({ label: 'Send to the ' + this.studio.other.name, on: () => this.sendToStudio([a.path]) });
     items.push({ label: 'Open with the default Windows app', on: () => this.api('open_external', a.path) });
     items.push({ label: 'Show in folder', on: () => this.api('reveal', a.path) });
     this.menu(x, y, items);

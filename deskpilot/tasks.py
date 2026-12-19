@@ -3,8 +3,8 @@ agents at the same time in the background, shows their progress in a live on-scr
 every result to a folder, and reports back.
 
 The AI model is the brain (it plans and reads the report); agents are its hands. Steps can use any
-DeskPilot tool (see the desktop, click, type, run commands, files...) or any ArtCraft app tool.
-Agents that use the mouse/keyboard take turns (there is one mouse); ArtCraft and file/command work
+DeskPilot tool (see the desktop, click, type, run commands, files...) or any Pilot app tool.
+Agents that use the mouse/keyboard take turns (there is one mouse); Pilot app and file/command work
 runs truly in parallel.
 """
 from __future__ import annotations
@@ -214,7 +214,7 @@ async def _run_step_now(task: Task, agent: Agent, idx: int, step: dict) -> dict:
     else:
         fn = _registry.get(tool)
         if fn is None:
-            raise Refused(f"Unknown tool '{tool}'. Use a DeskPilot tool name or give 'app' for an ArtCraft tool.")
+            raise Refused(f"Unknown tool '{tool}'. Use a DeskPilot tool name or give 'app' for a Pilot app tool.")
         if inspect.iscoroutinefunction(fn):
             out = await fn(**args)
         else:

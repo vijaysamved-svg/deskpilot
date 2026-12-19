@@ -1,10 +1,9 @@
-"""DeskPilot Studio desktop window (Edge WebView2 via pywebview). Run: deskpilot-studio"""
+"""DeskPilot Desk Agents window: the AI helpers, projects, the shelf and the two studios. Run: deskpilot-agents"""
 from __future__ import annotations
 
 import os
 import pathlib
 import sys
-import webbrowser
 
 from . import core
 
@@ -45,10 +44,18 @@ class Api:
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "message": str(e)}
 
-    def get_url(self, url):
-        if url.startswith("https://"):
-            webbrowser.open(url)          # official pages only (from our catalog)
-        return True
+    # the two studios
+    def studios(self):
+        from . import studios
+        return [{"id": k, "name": v["name"], "about": v["about"]} for k, v in studios.STUDIOS.items()]
+
+    def open_studio(self, studio):
+        from . import studios
+        if studio not in studios.STUDIOS:
+            return {"ok": False, "message": f"No studio called {studio}"}
+        exe = pathlib.Path(sys.executable).with_name(f"deskpilot-{studio}.exe")
+        core.popen_free([str(exe)] if exe.exists() else [sys.executable, "-m", "deskpilot.studio.suite", "--studio", studio])
+        return {"ok": True, "message": "Opening " + studios.STUDIOS[studio]["name"]}
 
     # shelf
     def shelf(self):
@@ -82,7 +89,7 @@ def main() -> None:
     api = Api()
     html = (pathlib.Path(__file__).with_name("ui.html")).read_text(encoding="utf-8")
     l, t, r, b = core.work_area()
-    window = webview.create_window("DeskPilot Studio", html=html, js_api=api, x=l, y=t,
+    window = webview.create_window("DeskPilot Desk Agents", html=html, js_api=api, x=l, y=t,
                                    width=core.DOCK_WIDTH, height=b - t, min_size=(340, 520),
                                    background_color="#0f1115")
     api._window = window

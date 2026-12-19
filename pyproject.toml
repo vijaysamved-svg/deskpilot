@@ -24,6 +24,10 @@ deskpilot = "deskpilot.server:main"
 
 [project.gui-scripts]
 # windowed apps: no console window
+deskpilot-agents = "deskpilot.studio.app:main"
+deskpilot-editing = "deskpilot.studio.suite:main_editing"
+deskpilot-writing = "deskpilot.studio.suite:main_writing"
+# older names, kept so existing shortcuts keep working
 deskpilot-studio = "deskpilot.studio.app:main"
 deskpilot-editors = "deskpilot.studio.suite:main"
 

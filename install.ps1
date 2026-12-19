@@ -51,6 +51,27 @@ Make-Link "$([Environment]::GetFolderPath('Desktop'))\Pause DeskPilot.lnk" $paus
 Make-Link "$([Environment]::GetFolderPath('Desktop'))\Resume DeskPilot.lnk" $resume "Let AI control this PC again" 137
 if (-not (Test-Path "$data\audit.log")) { New-Item -ItemType File "$data\audit.log" | Out-Null }
 
+# The three DeskPilot tools: Desk Agents, Editing Studio and Writing Studio (Start menu + desktop)
+$ico = "$Dest\deskpilot\studio\suite\deskpilot.ico"
+function Make-AppLink($path, $target, $desc) {
+    $l = $ws.CreateShortcut($path)
+    $l.TargetPath = $target
+    $l.WorkingDirectory = $Dest
+    $l.Description = $desc
+    if (Test-Path $ico) { $l.IconLocation = "$ico,0" }
+    $l.Save()
+}
+$desk = [Environment]::GetFolderPath('Desktop')
+foreach ($t in @(
+    @('DeskPilot Desk Agents',    'deskpilot-agents.exe',  'AI helpers that work on this PC'),
+    @('DeskPilot Editing Studio', 'deskpilot-editing.exe', 'Photos, design, video, motion, audio and 3D in one app'),
+    @('DeskPilot Writing Studio', 'deskpilot-writing.exe', 'Documents, PDF, spreadsheets and presentations in one app'))) {
+    $target = "$Dest\.venv\Scripts\$($t[1])"
+    if (-not (Test-Path $target)) { Write-Host "  missing $target" -ForegroundColor Yellow; continue }
+    Make-AppLink "$menu\$($t[0]).lnk" $target $t[2]
+    Make-AppLink "$desk\$($t[0]).lnk" $target $t[2]
+}
+
 $json = $exe.Replace('\', '\\')
 Write-Host ""
 Write-Host "DeskPilot installed." -ForegroundColor Green

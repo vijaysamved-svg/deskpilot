@@ -1441,14 +1441,14 @@ def studio_layout(tools: list[str] | None = None, mode: str = "auto") -> str:
 
 @mcp.tool()
 def studio_launch() -> str:
-    """Open the DeskPilot Studio dashboard window (tool bar, side-by-side layouts, Asset Shelf, Agents)."""
+    """Open DeskPilot Desk Agents (projects, Asset Shelf, agents, and buttons for the Editing and Writing Studios)."""
     require_not_paused()
-    exe = pathlib.Path(sys.executable).with_name("deskpilot-studio.exe")
-    if not exe.exists():
-        raise Refused("DeskPilot Studio is not installed with this DeskPilot.")
+    exe = next((p for p in (pathlib.Path(sys.executable).with_name(n) for n in ("deskpilot-agents.exe", "deskpilot-studio.exe")) if p.exists()), None)
+    if exe is None:
+        raise Refused("DeskPilot Desk Agents is not installed with this DeskPilot.")
     from .studio.core import popen_free
     popen_free([str(exe)])          # stays open after the AI session ends
-    return "DeskPilot Studio is opening on the left of the screen."
+    return "DeskPilot Desk Agents is opening on the left of the screen."
 
 
 # ---------------------------------------------------------------- built-in editors (no other app needed)
@@ -1552,25 +1552,32 @@ def editors_formats(kind: str | None = None) -> str:
 
 @mcp.tool()
 def editors_open(file: str, editor: str | None = None, project: str | None = None) -> str:
-    """Show a file to the user in DeskPilot Studio's built-in editors (photo, vector, video, motion, audio,
-    pdf, docs, sheets), opening the editors window if needed. editor is picked from the file type when omitted.
+    """Show a file to the user in a DeskPilot studio, opening that studio's window if needed: the Editing Studio
+    (photo, vector, video, motion, audio, model3d, nodes) or the Writing Studio (docs, pdf, sheets, slides). The
+    studio and editor are picked from the file type when omitted.
     .dpvideo/.dpmotion/.dpaudio/.dpvector/.dpphoto project files open as editable timelines/layers."""
-    from .studio import engine as E
+    from .studio import engine as E, studios
     require_not_paused()
     audit("editors_open", file=file, editor=editor)
     path = E.resolve(file, project)
     if not path.exists():
         raise Refused(f"No such file: {path}")
-    E.request_open(str(path), editor)
-    running = any("deskpilot-editors" in " ".join(p.info.get("cmdline") or []) or
-                  "studio.suite" in " ".join(p.info.get("cmdline") or [])
-                  for p in psutil.process_iter(["cmdline"]))
+    studio = next((k for k, v in studios.STUDIOS.items() if editor in v["workspaces"]), None) or studios.studio_for_file(str(path))
+    name = studios.STUDIOS[studio]["name"]
+    E.request_open(str(path), editor, studio)
+
+    def is_this(cmd: str) -> bool:
+        if f"deskpilot-{studio}" in cmd:
+            return True
+        # the generic window: --studio says which; without it, it is the Editing Studio
+        return ("deskpilot-editors" in cmd or "studio.suite" in cmd) and (f"--studio {studio}" in cmd or (studio == "editing" and "--studio" not in cmd))
+    running = any(is_this(" ".join(p.info.get("cmdline") or [])) for p in psutil.process_iter(["cmdline"]))
     if not running:
-        exe = pathlib.Path(sys.executable).with_name("deskpilot-editors.exe")
+        exe = pathlib.Path(sys.executable).with_name(f"deskpilot-{studio}.exe")
         from .studio.core import popen_free
-        popen_free([str(exe)] if exe.exists() else [sys.executable, "-m", "deskpilot.studio.suite"])
-        return f"Opening DeskPilot Studio editors with {path.name}."
-    return f"Opened {path.name} in the DeskPilot Studio editors window."
+        popen_free([str(exe)] if exe.exists() else [sys.executable, "-m", "deskpilot.studio.suite", "--studio", studio])
+        return f"Opening the DeskPilot {name} with {path.name}."
+    return f"Opened {path.name} in the DeskPilot {name}."
 
 
 @mcp.tool()
@@ -1586,7 +1593,7 @@ def deskpilot_doctor() -> str:
 def deskpilot_guide(topic: str | None = None) -> str:
     """The DeskPilot playbook: the fast workflow, which tool to use when, run_auto examples,
     Pilot app tips and the rules. topic narrows it: 'workflow', 'choosing', 'run_auto',
-    'artcraft', 'rules', 'setup'."""
+    'pilot', 'rules', 'setup'."""
     from . import doctor
     return doctor.guide(topic)
 
