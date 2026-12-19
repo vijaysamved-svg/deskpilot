@@ -32,10 +32,14 @@ An MCP server that gives an AI app **59 tools** to work on this PC:
 Main files: `server.py` (all tools), `craft.py` (finds the engines), `media.py` (OCR, speech, media),
 `safety.py`, `overlay.py`, `tasks.py` (agent teams), `doctor.py` (self-check).
 
-### 2.2 DeskPilot Studio (the dashboard), folder `deskpilot/studio/`
+### 2.2 The three tools, folder `deskpilot/studio/`
 
-One window (`deskpilot-editors.exe`) with a rail of editors, an **asset shelf** shared by all of them,
-**side by side** editing and **Send to...** between editors.
+DeskPilot is three programs: **Desk Agents** (`deskpilot-agents.exe`: AI helpers, projects, PilotInspect), the
+**Editing Studio** (`deskpilot-editing.exe`: PilotPhoto, PilotLight, PilotVector, PilotDesign, PilotFrame, PilotCAD,
+PilotFilm, PilotFX, PilotAnimate, PilotSound, PilotTexture, PilotMaterial, Studio 3D) and the **Writing Studio**
+(`deskpilot-writing.exe`: PilotWord, PilotPDF, PilotGrid, PilotDeck). Each studio is one window with a rail of editors,
+an **asset shelf**, **side by side** editing and **Send to...** between editors; **Send to the other studio** moves a
+file from one studio to the other without opening any app there.
 
 | Editor | Main tools |
 |---|---|

@@ -281,8 +281,8 @@ class Api:
 
     @staticmethod
     def _program(app: str, exe: pathlib.Path) -> str:
-        """The process whose window shows the app (Studio 3D's launcher starts its engine, blender.exe)."""
-        return "blender.exe" if app == "studio3d" else exe.stem.removesuffix("-cli") + ".exe"
+        """The process whose window shows the app (Studio 3D's launcher starts its own engine, Engine\\blender.exe)."""
+        return str(exe.parent / "Engine" / "blender.exe") if app == "studio3d" else exe.stem.removesuffix("-cli") + ".exe"
 
     @staticmethod
     def _name(app: str) -> str:
@@ -294,7 +294,7 @@ class Api:
         if app == "studio3d":
             exe = studios.studio3d_exe()
             core.popen_free([str(exe), "--laptop"] + ([str(path)] if path else []), cwd=str(exe.parent))
-            return {"ok": True, "app": "Studio 3D", "file": path, "program": "blender.exe"}
+            return {"ok": True, "app": "Studio 3D", "file": path, "program": self._program(app, exe)}
         return craftlink.open_live(app, path or None)
 
     # Pilot apps' engines (their command registries), limited to this studio's apps

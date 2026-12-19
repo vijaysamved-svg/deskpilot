@@ -30,6 +30,18 @@ def free_mb() -> int:
 
 
 def _pids(program: str) -> set[int]:
+    """Processes of `program`: a program name (pilotphoto.exe), or a full path when only that copy counts
+    (Studio 3D's engine, so a separately installed Blender is never mistaken for it)."""
+    if os.sep in program or "/" in program:
+        want = os.path.normcase(os.path.abspath(program))
+        found = set()
+        for p in psutil.process_iter(["name", "exe"]):
+            try:
+                if os.path.normcase(p.info.get("exe") or "") == want:
+                    found.add(p.pid)
+            except (psutil.Error, OSError):
+                pass
+        return found
     name = program.lower()
     return {p.pid for p in psutil.process_iter(["name"]) if (p.info.get("name") or "").lower() == name}
 
@@ -78,7 +90,7 @@ def make_room(keep: str, need: int = NEED_MB) -> dict:
         for _ in range(30):                      # up to 15 s: the app may ask to save first
             time.sleep(0.5)
             if not _pids(program):
-                closed.append(program.removesuffix(".exe"))
+                closed.append("Studio 3D" if "studio3d" in program.lower() else os.path.basename(program).removesuffix(".exe"))
                 break
     return {"free_mb": free_mb(), "closed": closed, "enough": free_mb() >= need}
 

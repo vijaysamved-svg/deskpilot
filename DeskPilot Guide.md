@@ -17,8 +17,9 @@ It has three parts:
 | Part | What it is | How you start it |
 |---|---|---|
 | **DeskPilot** (the AI connection) | A background program that gives an AI app 57 tools to use your PC | Your AI app starts it automatically once connected |
-| **DeskPilot Studio dock** | A slim launcher on the left of the screen listing every editing app on your PC, with side-by-side layouts | `deskpilot-studio.exe` |
-| **DeskPilot Studio editors** | One full window with ten built-in editors that share one set of files | `deskpilot-editors.exe` |
+| **DeskPilot Desk Agents** | A slim window on the left of the screen: the AI helpers, projects, the Asset shelf, PilotInspect and buttons for the two studios | `deskpilot-agents.exe` |
+| **DeskPilot Editing Studio** | One window holding the photo, design, video, motion, audio and 3D apps (PilotPhoto, PilotLight, PilotVector, PilotDesign, PilotFrame, PilotCAD, PilotFilm, PilotFX, PilotAnimate, PilotSound, PilotTexture, PilotMaterial, Studio 3D) | `deskpilot-editing.exe` |
+| **DeskPilot Writing Studio** | One window holding the document apps (PilotWord, PilotPDF, PilotGrid, PilotDeck) | `deskpilot-writing.exe` |
 
 All three share the same **projects folder**, so a file made by you, by an agent or by any app is
 immediately available everywhere else.
@@ -75,7 +76,7 @@ run `deskpilot.exe --http` and use `http://127.0.0.1:8765/mcp`.
                   ▼
      Projects folder  D:\DeskPilot Studio\Projects\<project>   ◀── shared "Asset Shelf"
                   ▲
-   Studio dock + Studio editors (what you see and use yourself)
+   Desk Agents + Editing Studio + Writing Studio (what you see and use yourself)
 ```
 
 - **MCP** is the open standard that lets an AI app use outside tools. DeskPilot is an MCP server.
@@ -165,7 +166,7 @@ run `deskpilot.exe --http` and use `http://127.0.0.1:8765/mcp`.
 | `studio_shelf` | Lists the files in a project |
 | `studio_open` | Opens an editing app (optionally with a file) and can lay apps out side by side |
 | `studio_layout` | Arranges open editing apps side by side (1, 2, 3, 4 or auto) |
-| `studio_launch` | Opens the Studio dock |
+| `studio_launch` | Opens Desk Agents |
 
 ### Built-in editors (no other app needed)
 | Tool | What it does |
@@ -208,15 +209,15 @@ run `deskpilot.exe --http` and use `http://127.0.0.1:8765/mcp`.
 
 ---
 
-## 7. DeskPilot Studio dock (the launcher)
+## 7. DeskPilot Desk Agents (the launcher)
 
-A slim window docked on the left of the screen.
+A slim window docked on the left of the screen, with buttons that open the Editing Studio and the Writing Studio.
 
 - **Tool dock by job:** photo, photo develop, illustration, poster and layout, UI, video, motion, animation,
   audio, PDF, Word, Excel, slides, CAD. Covers the Pilot apps, Adobe, Affinity, DaVinci Resolve and Fusion, and
   Microsoft apps.
   - Green dot = installed · blue dot = running · **AI** = agents can control it fully.
-  - Apps you do not have open their **official** website (never third-party downloads).
+  - Apps you do not have are shown faded; nothing opens a website.
 - **Search** box to find a tool fast.
 - **Side by side (1 / 2 / 3 / 4 / Auto):** tiles the open editing apps next to the dock without stealing focus.
 - **Asset shelf:** every file of the current project as a thumbnail. **Open in…** lists every app that
@@ -226,9 +227,11 @@ A slim window docked on the left of the screen.
 
 ---
 
-## 8. DeskPilot Studio editors (the built-in apps)
+## 8. DeskPilot Editing Studio and Writing Studio
 
-One window (`deskpilot-editors.exe`) with a rail of eight editors on the left, the **Asset shelf** on the
+Two windows, `deskpilot-editing.exe` (photo, design, video, motion, audio, 3D & CAD, compositing) and
+`deskpilot-writing.exe` (documents, PDF, sheets, slides). Each holds its own Pilot apps inside it (Full), and
+**Send to the other studio** (right-click a file) moves a file across without opening any app there. Each has a rail of editors on the left, the **Asset shelf** on the
 right, and **Side by side** at the top to show two editors at once (or Shift-click an editor in the rail).
 
 **Everywhere:**
@@ -480,8 +483,9 @@ To keep engines somewhere else, set the environment variable `DESKPILOT_ENGINES`
 |---|---|
 | `D:\DeskPilot` | The DeskPilot program (this zip's contents) and its Python environment `.venv` |
 | `D:\DeskPilot\.venv\Scripts\deskpilot.exe` | The AI connection (MCP server) |
-| `D:\DeskPilot\.venv\Scripts\deskpilot-studio.exe` | The Studio dock |
-| `D:\DeskPilot\.venv\Scripts\deskpilot-editors.exe` | The Studio editors |
+| `D:\DeskPilot\.venv\Scripts\deskpilot-agents.exe` | Desk Agents |
+| `D:\DeskPilot\.venv\Scripts\deskpilot-editing.exe` | Editing Studio |
+| `D:\DeskPilot\.venv\Scripts\deskpilot-writing.exe` | Writing Studio |
 | `D:\DeskPilot Studio\Projects\` | Your projects (Asset Shelf) |
 | `D:\DeskPilot Studio\tasks\` | Agent reports and results |
 | `D:\Tools\engines\` | FFmpeg, Ghostscript, Pandoc, Tesseract, Whisper |
@@ -520,7 +524,8 @@ To keep engines somewhere else, set the environment variable `DESKPILOT_ENGINES`
 | `deskpilot\shortcuts.py` | Keyboard shortcut lists |
 | `deskpilot\studio\catalog.py` | The catalogue of editing apps (Pilot apps, Adobe, Affinity, Blackmagic, Microsoft) |
 | `deskpilot\studio\core.py` | Projects, shelf, thumbnails, launching apps, side-by-side layout |
-| `deskpilot\studio\app.py` | The Studio dock window |
+| `deskpilot\studio\app.py` | The Desk Agents window |
+| `deskpilot\studio\studios.py` | The three tools, their apps, and the inbox between the studios |
 | `deskpilot\studio\engine.py` | The editors engine: video, motion, audio, photo, PDF, Word, Excel, local media server |
 | `deskpilot\studio\suite.py` | The editors window and its bridge to the engine |
 | `deskpilot\studio\suite\*.js` | One file per editor (`photo`, `vector`, `video`, `motion`, `audio`, `pdf`, `docs`, `sheets`) plus the shell (`app.js`) |
@@ -554,8 +559,8 @@ To keep engines somewhere else, set the environment variable `DESKPILOT_ENGINES`
 | **Maker / editor / checker** | Agents that create elements / assemble them / review the result |
 | **Project** | A folder of related files |
 | **Asset Shelf** | The project folder shown as thumbnails, shared by every tool and agent |
-| **Studio dock** | The launcher for every editing app on the PC |
-| **Studio editors** | The eight built-in editors in one window |
+| **Desk Agents** | The launcher: AI helpers, projects and the two studios |
+| **Editing / Writing Studio** | The two windows that hold the Pilot apps |
 | **Engine** | A helper program that does heavy work (FFmpeg, Ghostscript...) |
 | **Pilot apps** | Our own creative apps (PilotPhoto, PilotVector, PilotFilm...), built from the open-source Craft apps and made ours, each with its own AI tools |
 | **Keyframe** | A value at a moment in time; motion graphics move between keyframes |

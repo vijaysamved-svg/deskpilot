@@ -220,12 +220,12 @@ picture)</a></li>
 id="toc-5-all-57-tools-by-group">5. All 57 tools, by group</a></li>
 <li><a href="#6-agents-how-teams-work"
 id="toc-6-agents-how-teams-work">6. Agents: how teams work</a></li>
-<li><a href="#7-deskpilot-studio-dock-the-launcher"
-id="toc-7-deskpilot-studio-dock-the-launcher">7. DeskPilot Studio dock
+<li><a href="#7-deskpilot-desk-agents-the-launcher"
+id="toc-7-deskpilot-desk-agents-the-launcher">7. DeskPilot Desk Agents
 (the launcher)</a></li>
-<li><a href="#8-deskpilot-studio-editors-the-built-in-apps"
-id="toc-8-deskpilot-studio-editors-the-built-in-apps">8. DeskPilot
-Studio editors (the built-in apps)</a></li>
+<li><a href="#8-deskpilot-editing-studio-and-writing-studio"
+id="toc-8-deskpilot-editing-studio-and-writing-studio">8. DeskPilot
+Editing and Writing Studios (the built-in apps)</a></li>
 <li><a href="#9-projects-the-asset-shelf-and-file-types"
 id="toc-9-projects-the-asset-shelf-and-file-types">9. Projects, the
 Asset Shelf and file types</a></li>
@@ -280,16 +280,16 @@ PC</td>
 <td>Your AI app starts it automatically once connected</td>
 </tr>
 <tr>
-<td><strong>DeskPilot Studio dock</strong></td>
+<td><strong>DeskPilot Desk Agents</strong></td>
 <td>A slim launcher on the left of the screen listing every editing app
 on your PC, with side-by-side layouts</td>
-<td><code>deskpilot-studio.exe</code></td>
+<td><code>deskpilot-agents.exe</code></td>
 </tr>
 <tr>
-<td><strong>DeskPilot Studio editors</strong></td>
+<td><strong>DeskPilot Editing and Writing Studios</strong></td>
 <td>One full window with ten built-in editors that share one set of
 files</td>
-<td><code>deskpilot-editors.exe</code></td>
+<td><code>deskpilot-editing.exe</code></td>
 </tr>
 </tbody>
 </table>
@@ -387,12 +387,12 @@ picture)</h2>
             DeskPilot  ── 57 tools ──┬── Windows: screen, mouse, keyboard, windows, files, commands
                   │                  ├── Media engines: FFmpeg, Whisper, Ghostscript, Pandoc, Tesseract
                   │                  ├── Pilot apps (through their own AI connections)
-                  │                  ├── Studio editors engine (video, motion, audio, photo, PDF, Word, Excel)
+                  │                  ├── Editing and Writing Studios engine (video, motion, audio, photo, PDF, Word, Excel)
                   │                  └── Agent teams (many workers at once)
                   ▼
      Projects folder  D:\DeskPilot Studio\Projects\&lt;project&gt;   ◀── shared &quot;Asset Shelf&quot;
                   ▲
-   Studio dock + Studio editors (what you see and use yourself)</code></pre>
+   Desk Agents + Editing and Writing Studios (what you see and use yourself)</code></pre>
 <ul>
 <li><strong>MCP</strong> is the open standard that lets an AI app use
 outside tools. DeskPilot is an MCP server.</li>
@@ -702,7 +702,7 @@ side by side</td>
 </tr>
 <tr>
 <td><code>studio_launch</code></td>
-<td>Opens the Studio dock</td>
+<td>Opens the Desk Agents</td>
 </tr>
 </tbody>
 </table>
@@ -803,7 +803,7 @@ focus.</li>
 <em>Open results</em> button.</li>
 </ul>
 <hr />
-<h2 id="7-deskpilot-studio-dock-the-launcher">7. DeskPilot Studio dock
+<h2 id="7-deskpilot-desk-agents-the-launcher">7. DeskPilot Desk Agents
 (the launcher)</h2>
 <p>A slim window docked on the left of the screen.</p>
 <ul>
@@ -814,8 +814,8 @@ Resolve and Fusion, and Microsoft apps.
 <ul>
 <li>Green dot = installed · blue dot = running · <strong>AI</strong> =
 agents can control it fully.</li>
-<li>Apps you do not have open their <strong>official</strong> website
-(never third-party downloads).</li>
+<li>Apps you do not have are shown faded; nothing opens a
+website.</li>
 </ul></li>
 <li><strong>Search</strong> box to find a tool fast.</li>
 <li><strong>Side by side (1 / 2 / 3 / 4 / Auto):</strong> tiles the open
@@ -830,9 +830,13 @@ editors → checkers), updated live.</li>
 and <strong>+</strong> at the top.</li>
 </ul>
 <hr />
-<h2 id="8-deskpilot-studio-editors-the-built-in-apps">8. DeskPilot
-Studio editors (the built-in apps)</h2>
-<p>One window (<code>deskpilot-editors.exe</code>) with a rail of eight
+<h2 id="8-deskpilot-editing-studio-and-writing-studio">8. DeskPilot
+Editing and Writing Studios (the built-in apps)</h2>
+<p>Two windows, <code>deskpilot-editing.exe</code> (photo, design, video,
+motion, audio, 3D &amp; CAD, compositing) and <code>deskpilot-writing.exe</code>
+(documents, PDF, sheets, slides). Each holds its own Pilot apps inside it
+(Full), and <strong>Send to the other studio</strong> (right-click a file)
+moves a file across without opening any app there. Each has a rail of
 editors on the left, the <strong>Asset shelf</strong> on the right, and
 <strong>Side by side</strong> at the top to show two editors at once (or
 Shift-click an editor in the rail).</p>
@@ -1345,7 +1349,7 @@ in <code>%USERPROFILE%\.deskpilot\config.json</code>, for example
 → <em>DeskPilot activity log</em>).</li>
 <li><strong>Everything runs on your PC.</strong> Media, speech and
 editing never leave it.</li>
-<li><strong>Studio editors security:</strong> strict
+<li><strong>Editing and Writing Studios security:</strong> strict
 Content-Security-Policy, no code evaluation (spreadsheet formulas use
 their own safe parser), a local-only server that accepts requests only
 from this PC with a secret token, and standard protective headers.</li>
@@ -1375,12 +1379,12 @@ environment <code>.venv</code></td>
 <td>The AI connection (MCP server)</td>
 </tr>
 <tr>
-<td><code>D:\DeskPilot\.venv\Scripts\deskpilot-studio.exe</code></td>
-<td>The Studio dock</td>
+<td><code>D:\DeskPilot\.venv\Scripts\deskpilot-agents.exe</code></td>
+<td>The Desk Agents</td>
 </tr>
 <tr>
-<td><code>D:\DeskPilot\.venv\Scripts\deskpilot-editors.exe</code></td>
-<td>The Studio editors</td>
+<td><code>D:\DeskPilot\.venv\Scripts\deskpilot-editing.exe</code></td>
+<td>The Editing and Writing Studios</td>
 </tr>
 <tr>
 <td><code>D:\DeskPilot Studio\Projects\</code></td>
@@ -1518,7 +1522,7 @@ layout</td>
 </tr>
 <tr>
 <td><code>deskpilot\studio\app.py</code></td>
-<td>The Studio dock window</td>
+<td>The Desk Agents window</td>
 </tr>
 <tr>
 <td><code>deskpilot\studio\engine.py</code></td>
@@ -1611,11 +1615,11 @@ time</td>
 agent</td>
 </tr>
 <tr>
-<td><strong>Studio dock</strong></td>
+<td><strong>Desk Agents</strong></td>
 <td>The launcher for every editing app on the PC</td>
 </tr>
 <tr>
-<td><strong>Studio editors</strong></td>
+<td><strong>Editing and Writing Studios</strong></td>
 <td>The eight built-in editors in one window</td>
 </tr>
 <tr>
